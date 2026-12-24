@@ -96,6 +96,11 @@ class Project extends Model
         return $this->hasMany(Ticket::class);
     }
 
+    public function testCases(): HasMany
+    {
+        return $this->hasMany(TestCase::class);
+    }
+
     public function hasActiveMember(User $user): bool
     {
         if (! $user->is_active) {

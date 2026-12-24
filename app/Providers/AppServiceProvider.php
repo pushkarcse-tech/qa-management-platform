@@ -5,11 +5,13 @@ namespace App\Providers;
 use App\Listeners\AuthAuditSubscriber;
 use App\Models\AuditLog;
 use App\Models\Project;
+use App\Models\TestCase;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Policies\AuditLogPolicy;
 use App\Policies\ProjectPolicy;
+use App\Policies\TestCasePolicy;
 use App\Policies\TicketPolicy;
 use App\Policies\UserInvitationPolicy;
 use App\Policies\UserPolicy;
@@ -41,6 +43,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
         Gate::policy(Project::class, ProjectPolicy::class);
         Gate::policy(Ticket::class, TicketPolicy::class);
+        Gate::policy(TestCase::class, TestCasePolicy::class);
 
         Event::subscribe(AuthAuditSubscriber::class);
     }

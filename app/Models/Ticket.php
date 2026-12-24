@@ -95,4 +95,9 @@ class Ticket extends Model
     {
         return $this->hasMany(TicketComment::class)->orderBy('created_at')->orderBy('id');
     }
+
+    public function testCases(): HasMany
+    {
+        return $this->hasMany(TestCase::class)->orderBy('case_no');
+    }
 }

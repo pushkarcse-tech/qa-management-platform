@@ -4,6 +4,7 @@ use App\Http\Controllers\InvitationAcceptanceController;
 use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectMember;
+use App\Models\TestCase;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserInvitation;
@@ -107,6 +108,23 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             Route::get('/{ticket}/edit', fn (Project $project, Ticket $ticket) => view('tickets.edit', ['project' => $project, 'ticket' => $ticket]))
                 ->whereNumber(['project', 'ticket'])
                 ->can('update', 'ticket')
+                ->name('edit');
+
+            Route::get('/{ticket}/test-cases/create', fn (Project $project, Ticket $ticket) => view('test-cases.create', ['project' => $project, 'ticket' => $ticket]))
+                ->whereNumber(['project', 'ticket'])
+                ->can('create', [TestCase::class, 'project'])
+                ->name('test-cases.create');
+        });
+
+        Route::prefix('/{project}/test-cases')->name('test-cases.')->scopeBindings()->group(function (): void {
+            Route::get('/{testCase}', fn (Project $project, TestCase $testCase) => view('test-cases.show', ['project' => $project, 'testCase' => $testCase]))
+                ->whereNumber(['project', 'testCase'])
+                ->can('view', 'testCase')
+                ->name('show');
+
+            Route::get('/{testCase}/edit', fn (Project $project, TestCase $testCase) => view('test-cases.edit', ['project' => $project, 'testCase' => $testCase]))
+                ->whereNumber(['project', 'testCase'])
+                ->can('update', 'testCase')
                 ->name('edit');
         });
     });
