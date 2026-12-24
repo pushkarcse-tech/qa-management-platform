@@ -8,9 +8,13 @@ use App\Actions\TestCases\AssignTestCase;
 use App\Actions\TestCases\CreateTestCase;
 use App\Actions\TestCases\UpdateTestCase;
 use App\Actions\Tickets\CreateTicket;
+use App\Actions\Tickets\ReviewTicket;
 use App\Enums\DefaultRole;
 use App\Enums\TestCaseStatus;
+use App\Enums\TicketReviewStatus;
+use App\Livewire\TestCases\TestCaseForm;
 use App\Models\Project;
+use App\Models\TestCase as QaTestCase;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Authorization\PermissionScopeService;
@@ -18,6 +22,7 @@ use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use LogicException;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -73,6 +78,8 @@ class TestCaseManagementTest extends TestCase
             'severity_id' => $this->projectA->severities()->first()->id,
             'priority_id' => $this->projectA->priorities()->first()->id,
         ]);
+
+        $this->ticketA = app(ReviewTicket::class)->handle($this->manager, $this->ticketA, 'approved', 'Approved for test authoring');
     }
 
     public function test_qa_manager_creates_multiple_test_cases_and_assigns_safely(): void
@@ -168,5 +175,91 @@ class TestCaseManagementTest extends TestCase
 
         $this->expectException(LogicException::class);
         $tc->history()->first()->delete();
+    }
+
+    public function test_test_cases_require_approved_ticket_review_status(): void
+    {
+        $priorityId = $this->projectA->priorities()->first()->id;
+        $severityId = $this->projectA->severities()->first()->id;
+
+        $makeTicket = fn (string $title) => app(CreateTicket::class)->handle($this->tester1, $this->projectA, [
+            'title' => $title,
+            'description' => 'Needs approval before test cases',
+            'severity_id' => $severityId,
+            'priority_id' => $priorityId,
+        ]);
+
+        // 1. pending_review
+        $pending = $makeTicket('Pending review ticket');
+        $this->assertSame(TicketReviewStatus::PENDING_REVIEW, $pending->review_status);
+
+        // 2. needs_clarification
+        $clarification = app(ReviewTicket::class)->handle(
+            $this->manager,
+            $makeTicket('Clarification ticket'),
+            'sent_back',
+            'Need reproduction browser details',
+        );
+        $this->assertSame(TicketReviewStatus::NEEDS_CLARIFICATION, $clarification->review_status);
+
+        // 3. rejected
+        $rejected = app(ReviewTicket::class)->handle(
+            $this->manager,
+            $makeTicket('Rejected ticket'),
+            'rejected',
+            'Duplicate outside scope',
+        );
+        $this->assertSame(TicketReviewStatus::REJECTED, $rejected->review_status);
+
+        foreach ([$pending, $clarification, $rejected] as $blockedTicket) {
+            $this->assertFalse($this->manager->can('create', [QaTestCase::class, $this->projectA, $blockedTicket]));
+
+            try {
+                app(CreateTestCase::class)->handle($this->manager, $blockedTicket, [
+                    'title' => 'Should be blocked',
+                    'test_steps' => 'Step 1',
+                    'expected_result' => 'Expected',
+                    'priority_id' => $priorityId,
+                ]);
+                $this->fail("Expected ValidationException for ticket in {$blockedTicket->review_status->value}");
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('ticket', $e->errors());
+            }
+
+            // UI on TicketDetail clearly explains why test-case creation is unavailable
+            $this->actingAs($this->manager)
+                ->get(route('projects.tickets.show', [$this->projectA, $blockedTicket]))
+                ->assertOk()
+                ->assertSee('Test cases can only be created after this ticket is approved by a QA Manager.')
+                ->assertSee($blockedTicket->review_status->label())
+                ->assertDontSee('New test case');
+
+            // Direct visit & forged Livewire save on TestCaseForm are both blocked with explanation
+            Livewire::actingAs($this->manager)
+                ->test(TestCaseForm::class, ['project' => $this->projectA, 'ticket' => $blockedTicket])
+                ->assertSee('Test-case creation is unavailable')
+                ->assertSee($blockedTicket->review_status->label())
+                ->set('title', 'Forged case')
+                ->set('testSteps', 'Steps')
+                ->set('expectedResult', 'Result')
+                ->set('priorityId', (string) $priorityId)
+                ->call('save')
+                ->assertHasErrors('ticket');
+
+            $this->assertSame(0, $blockedTicket->testCases()->count());
+        }
+
+        // Approved ticket succeeds cleanly
+        $approved = app(ReviewTicket::class)->handle($this->manager, $pending, 'approved', 'Ready');
+        $this->assertTrue($this->manager->can('create', [QaTestCase::class, $this->projectA, $approved]));
+
+        $created = app(CreateTestCase::class)->handle($this->manager, $approved, [
+            'title' => 'Allowed after approval',
+            'test_steps' => 'Step 1',
+            'expected_result' => 'Passes',
+            'priority_id' => $priorityId,
+        ]);
+        $this->assertSame(1, $approved->testCases()->count());
+        $this->assertSame($created->id, $approved->testCases()->first()->id);
     }
 }

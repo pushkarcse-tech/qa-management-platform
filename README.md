@@ -4,7 +4,7 @@ Internal web application for QA teams, developers, project managers, and adminis
 
 ## Status
 
-**Current phase:** QA Management Platform — Stages 1–4 implemented on `feature/phase-1-foundation-identity` (**65/65 tests, 482 assertions passing**, MySQL 8.0.40 verified via rolled-back E2E check, Pint passing, Vite 8 build passing). Attachments (`D-16b`), rich-text editor (`D-17`), Releases, and Analytics remain unstarted.
+**Current phase:** QA Management Platform — Stabilization Phase completed on `feature/phase-1-foundation-identity` (**68/68 PHPUnit tests, 528 assertions passing**, **89/89 real headless Brave/Chromium browser checks passing**, MySQL 8.0.40 verified via rolled-back E2E check, Pint passing, Vite 8 build passing). Attachments (`D-16b`), rich-text editor (`D-17`), Releases, and Analytics remain unstarted.
 
 Implemented across Phases 1–3 & QA Restructuring (Stages 1–4):
 - **Laravel Fortify** (`v1.45.0`) email/password login, password reset, profile/password update, login throttling, session invalidation (120-min idle timeout, 12-char min password, **no public registration**, **no mandatory 2FA**).
@@ -20,7 +20,7 @@ Implemented across Phases 1–3 & QA Restructuring (Stages 1–4):
 
 Later-phase modules (attachments `D-16b`, rich-text editor `D-17`, releases, analytics, and deferred `D-CHAT-V2` features) have **not** been implemented yet.
 
-> **Note:** Automated browser verification via `chrome-devtools-mcp` is currently blocked in this environment because global Node is `v22.11.0` (`chrome-devtools-mcp` requires `>= 22.12.0` LTS). Manual browser verification steps are recommended against `http://qa-bug-collaboration.test`.
+> **Browser verification:** `chrome-devtools-mcp` requires Node `>= 22.12.0` (global Node is `v22.11.0`), so automated browser verification used Herd's Node `v26.15.1` driving headless Brave Browser `159` (`89/89` checks passed, `0` JS/console errors, `0` 5xx responses).
 
 ## Confirmed Stack
 

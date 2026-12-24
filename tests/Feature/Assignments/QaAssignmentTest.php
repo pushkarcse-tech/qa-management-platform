@@ -10,9 +10,11 @@ use App\Actions\TestCases\SubmitTestExecution;
 use App\Actions\Tickets\CreateTicket;
 use App\Actions\Tickets\PickTicket;
 use App\Actions\Tickets\ReassignTicket;
+use App\Actions\Tickets\ReviewTicket;
 use App\Enums\DefaultRole;
 use App\Enums\TestCaseStatus;
 use App\Livewire\Projects\ProjectTestingOverview;
+use App\Livewire\Tickets\TicketDetail;
 use App\Models\Project;
 use App\Models\TestExecution;
 use App\Models\User;
@@ -107,21 +109,23 @@ class QaAssignmentTest extends TestCase
 
     public function test_many_to_one_test_cases_per_tester_and_independence_from_ticket_assignment(): void
     {
-        $ticket1 = app(CreateTicket::class)->handle($this->manager, $this->projectA, [
+        $ticket1 = app(CreateTicket::class)->handle($this->testerA, $this->projectA, [
             'title' => 'Login Functionality',
             'description' => 'Full login QA',
             'severity_id' => $this->projectA->severities()->first()->id,
             'priority_id' => $this->projectA->priorities()->first()->id,
-            'assigned_tester_id' => $this->testerA->id,
         ]);
+        $ticket1 = app(ReviewTicket::class)->handle($this->manager, $ticket1, 'approved', 'Ready');
+        $ticket1 = app(ReassignTicket::class)->handle($this->manager, $ticket1, $this->testerA, 'Initial owner');
 
-        $ticket2 = app(CreateTicket::class)->handle($this->manager, $this->projectA, [
+        $ticket2 = app(CreateTicket::class)->handle($this->testerB, $this->projectA, [
             'title' => 'Password Reset',
             'description' => 'Reset flow QA',
             'severity_id' => $this->projectA->severities()->first()->id,
             'priority_id' => $this->projectA->priorities()->first()->id,
-            'assigned_tester_id' => $this->testerB->id,
         ]);
+        $ticket2 = app(ReviewTicket::class)->handle($this->manager, $ticket2, 'approved', 'Ready');
+        $ticket2 = app(ReassignTicket::class)->handle($this->manager, $ticket2, $this->testerB, 'Initial owner');
 
         $createTc = app(CreateTestCase::class);
         $pid = $this->projectA->priorities()->first()->id;
@@ -211,5 +215,25 @@ class QaAssignmentTest extends TestCase
 
         $this->assertFalse($ticket->status->allowsCoreFieldEdits());
         $this->assertFalse($this->manager->can('update', $ticket));
+    }
+
+    public function test_ticket_detail_eligible_testers_require_test_execution_create(): void
+    {
+        $reverifyOnlyRole = Role::query()->firstOrCreate(['name' => 'Reverify Only Test Role', 'guard_name' => 'web', 'project_id' => null]);
+        $reverifyOnlyRole->syncPermissions(['project.view', 'ticket.view', 'ticket.reverify']);
+        $reverifyOnlyUser = User::factory()->create(['is_active' => true]);
+        app(AddProjectMember::class)->handle($this->admin, $this->projectA, $reverifyOnlyUser, [$reverifyOnlyRole->id]);
+
+        $ticket = app(CreateTicket::class)->handle($this->testerA, $this->projectA, [
+            'title' => 'Eligible tester dropdown check',
+            'description' => 'Must exclude users without test_execution.create',
+            'severity_id' => $this->projectA->severities()->first()->id,
+            'priority_id' => $this->projectA->priorities()->first()->id,
+        ]);
+
+        Livewire::actingAs($this->manager)
+            ->test(TicketDetail::class, ['project' => $this->projectA, 'ticket' => $ticket])
+            ->assertSee($this->testerA->email)
+            ->assertDontSee($reverifyOnlyUser->email);
     }
 }

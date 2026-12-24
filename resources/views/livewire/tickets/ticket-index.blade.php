@@ -48,7 +48,7 @@
                         <th class="px-5 py-2.5">Ticket</th>
                         <th class="px-5 py-2.5">Status</th>
                         <th class="px-5 py-2.5">Severity / Priority</th>
-                        <th class="px-5 py-2.5">Owner</th>
+                        <th class="px-5 py-2.5">Assigned Tester</th>
                         <th class="px-5 py-2.5">Raised By</th>
                         <th class="px-5 py-2.5">Updated</th>
                     </tr>

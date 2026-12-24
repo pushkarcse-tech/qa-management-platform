@@ -4,7 +4,23 @@
         <p class="text-xs text-slate-500">Define preconditions, clear execution steps, and expected results.</p>
     </x-slot:header>
 
-    <form wire:submit="save" class="space-y-4">
+    @if ($errors->has('ticket'))
+        <x-ui.alert variant="error" class="mb-4">{{ $errors->first('ticket') }}</x-ui.alert>
+    @endif
+
+    @if ($creationBlocked)
+        <x-ui.alert variant="warning">
+            <p class="font-medium">Test-case creation is unavailable for {{ $ticket->code }}.</p>
+            <p class="mt-1">
+                A test case can only be created once the ticket's review status is <strong>Approved</strong>.
+                Current review status: <strong>{{ $ticket->review_status->label() }}</strong>.
+            </p>
+        </x-ui.alert>
+        <div class="mt-4 flex justify-end">
+            <x-ui.button variant="secondary" :href="route('projects.tickets.show', [$project, $ticket])">Back to ticket</x-ui.button>
+        </div>
+    @else
+        <form wire:submit="save" class="space-y-4">
         <x-ui.input
             label="Title"
             id="title"
@@ -85,4 +101,5 @@
             </x-ui.button>
         </div>
     </form>
+    @endif
 </x-ui.card>

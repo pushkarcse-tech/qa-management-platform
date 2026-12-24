@@ -3,6 +3,7 @@
 namespace Tests\Feature\Tickets;
 
 use App\Actions\Projects\AddProjectMember;
+use App\Actions\Projects\ArchiveProject;
 use App\Actions\Projects\CreateProject;
 use App\Actions\TestCases\CreateTestCase;
 use App\Actions\TestCases\ReviewTestExecution;
@@ -167,5 +168,32 @@ class TicketApprovalTest extends TestCase
         // Approval inbox authorized for QA Managers, 403 for QA Tester
         $this->actingAs($this->manager1)->get(route('approvals.index'))->assertOk();
         $this->actingAs($this->tester)->get(route('approvals.index'))->assertForbidden();
+    }
+
+    public function test_approval_inbox_excludes_archived_projects(): void
+    {
+        $scope = app(PermissionScopeService::class);
+        $admin = User::factory()->create(['is_active' => true]);
+        $scope->syncGlobalRoles($admin, [DefaultRole::SUPER_ADMIN->value]);
+
+        $archivedProject = app(CreateProject::class)->handle($admin, ['name' => 'Archived Alpha', 'code' => 'ARCA']);
+        $managerRole = Role::query()->where('name', DefaultRole::QA_MANAGER->value)->whereNull('project_id')->firstOrFail();
+        $testerRole = Role::query()->where('name', DefaultRole::QA_TESTER->value)->whereNull('project_id')->firstOrFail();
+        app(AddProjectMember::class)->handle($admin, $archivedProject, $this->manager1, [$managerRole->id]);
+        app(AddProjectMember::class)->handle($admin, $archivedProject, $this->tester, [$testerRole->id]);
+
+        $archivedTicket = app(CreateTicket::class)->handle($this->tester, $archivedProject, [
+            'title' => 'Should disappear after archive',
+            'description' => 'Archived ticket',
+            'severity_id' => $archivedProject->severities()->first()->id,
+            'priority_id' => $archivedProject->priorities()->first()->id,
+        ]);
+
+        app(ArchiveProject::class)->handle($admin, $archivedProject);
+
+        $this->actingAs($this->manager1)
+            ->get(route('approvals.index'))
+            ->assertOk()
+            ->assertDontSee($archivedTicket->code);
     }
 }

@@ -8,6 +8,7 @@ use App\Actions\TestCases\CreateTestCase;
 use App\Actions\TestCases\ReviewTestExecution;
 use App\Actions\TestCases\SubmitTestExecution;
 use App\Actions\Tickets\CreateTicket;
+use App\Actions\Tickets\ReviewTicket;
 use App\Enums\DefaultRole;
 use App\Enums\TestCaseStatus;
 use App\Enums\TestExecutionResult;
@@ -66,6 +67,7 @@ class TestExecutionTest extends TestCase
             'severity_id' => $this->project->severities()->first()->id,
             'priority_id' => $this->project->priorities()->first()->id,
         ]);
+        $ticket = app(ReviewTicket::class)->handle($this->manager, $ticket, 'approved', 'Approved for execution testing');
 
         $this->testCase = app(CreateTestCase::class)->handle($this->manager, $ticket, [
             'title' => 'Search with 1000 rows',

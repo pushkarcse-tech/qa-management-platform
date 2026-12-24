@@ -15,6 +15,7 @@
     if ($authUser) {
         $chatService = app(\App\Services\Chat\ProjectChatService::class);
         $myActiveProjects = \App\Models\Project::query()
+            ->active()
             ->whereHas('members', fn ($q) => $q
                 ->where('user_id', $authUser->getKey())
                 ->where('status', \App\Models\ProjectMember::STATUS_ACTIVE))

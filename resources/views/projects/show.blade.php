@@ -63,7 +63,7 @@
         <x-ui.card>
             <x-slot:header>
                 <h3 class="text-sm font-semibold text-slate-900">Modules &amp; Environments</h3>
-                <p class="text-xs text-slate-500">Used when ticket tracking is enabled in Phase 3.</p>
+                <p class="text-xs text-slate-500">Used across tickets and QA workflows in this project.</p>
             </x-slot:header>
             <div class="space-y-4">
                 <div>

@@ -67,7 +67,7 @@ class QaPlatformIntegrationTest extends TestCase
             ->assertDontSee('Approval Inbox');
 
         // Approve & create test case -> verify links on project overview
-        app(ReviewTicket::class)->handle($manager, $ticket, 'approved', 'Good');
+        $ticket = app(ReviewTicket::class)->handle($manager, $ticket, 'approved', 'Good');
         app(CreateTestCase::class)->handle($manager, $ticket, [
             'title' => 'Check metrics',
             'test_steps' => 'Open dashboard',

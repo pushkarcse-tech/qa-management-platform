@@ -66,6 +66,7 @@ class ApprovalInbox extends Component
         $actor = Auth::user();
 
         $memberProjects = Project::query()
+            ->active()
             ->whereHas('members', fn ($q) => $q
                 ->where('user_id', $actor->getKey())
                 ->where('status', ProjectMember::STATUS_ACTIVE))

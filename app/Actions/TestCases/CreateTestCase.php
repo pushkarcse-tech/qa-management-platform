@@ -4,6 +4,7 @@ namespace App\Actions\TestCases;
 
 use App\Enums\PermissionKey;
 use App\Enums\TestCaseStatus;
+use App\Enums\TicketReviewStatus;
 use App\Models\Project;
 use App\Models\TestCase;
 use App\Models\TestCaseHistory;
@@ -37,6 +38,14 @@ final class CreateTestCase
 
         $projectId = (int) $project->getKey();
 
+        if ($ticket->review_status !== TicketReviewStatus::APPROVED) {
+            throw ValidationException::withMessages([
+                'ticket' => __('Test cases can only be created for approved tickets. Current review status: :status.', [
+                    'status' => $ticket->review_status->label(),
+                ]),
+            ]);
+        }
+
         $validated = Validator::make([
             'title' => trim((string) ($data['title'] ?? '')),
             'description' => isset($data['description']) ? trim((string) $data['description']) : null,
@@ -68,6 +77,21 @@ final class CreateTestCase
         }
 
         return DB::transaction(function () use ($actor, $project, $ticket, $validated, $assignee): TestCase {
+            /** @var Ticket $lockedTicket */
+            $lockedTicket = Ticket::query()
+                ->where('project_id', $project->getKey())
+                ->whereKey($ticket->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedTicket->review_status !== TicketReviewStatus::APPROVED) {
+                throw ValidationException::withMessages([
+                    'ticket' => __('Test cases can only be created for approved tickets. Current review status: :status.', [
+                        'status' => $lockedTicket->review_status->label(),
+                    ]),
+                ]);
+            }
+
             $number = $this->allocateNextNumber($project);
 
             $testCase = new TestCase;

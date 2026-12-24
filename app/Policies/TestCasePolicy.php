@@ -3,8 +3,10 @@
 namespace App\Policies;
 
 use App\Enums\PermissionKey;
+use App\Enums\TicketReviewStatus;
 use App\Models\Project;
 use App\Models\TestCase;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Services\Authorization\PermissionScopeService;
 
@@ -40,10 +42,19 @@ class TestCasePolicy
         return (int) $testCase->assigned_tester_id === (int) $user->getKey();
     }
 
-    public function create(User $user, Project $project): bool
+    public function create(User $user, Project $project, ?Ticket $ticket = null): bool
     {
-        return ! $project->isArchived()
-            && $this->scopeService->hasActiveProjectPermission($user, $project, PermissionKey::TEST_CASE_CREATE);
+        if ($project->isArchived()
+            || ! $this->scopeService->hasActiveProjectPermission($user, $project, PermissionKey::TEST_CASE_CREATE)) {
+            return false;
+        }
+
+        if ($ticket !== null) {
+            return (int) $ticket->project_id === (int) $project->getKey()
+                && $ticket->review_status === TicketReviewStatus::APPROVED;
+        }
+
+        return true;
     }
 
     public function update(User $user, TestCase $testCase): bool

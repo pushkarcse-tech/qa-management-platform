@@ -161,10 +161,20 @@
                     </p>
                 </x-slot:header>
                 <x-slot:actions>
-                    @can('create', [\App\Models\TestCase::class, $project])
+                    @can('create', [\App\Models\TestCase::class, $project, $ticket])
                         <x-ui.button size="xs" :href="route('projects.tickets.test-cases.create', [$project, $ticket])">New test case</x-ui.button>
+                    @elsecan('create', [\App\Models\TestCase::class, $project])
+                        <span class="text-xs text-amber-700" title="Approve this ticket before adding test cases.">
+                            Requires ticket approval ({{ $ticket->review_status->label() }})
+                        </span>
                     @endcan
                 </x-slot:actions>
+
+                @if ($ticket->review_status !== \App\Enums\TicketReviewStatus::APPROVED && auth()->user()?->can('create', [\App\Models\TestCase::class, $project]))
+                    <div class="border-b border-line bg-amber-50/70 px-5 py-2.5 text-xs text-amber-800">
+                        Test cases can only be created after this ticket is approved by a QA Manager. Current review status: <strong>{{ $ticket->review_status->label() }}</strong>.
+                    </div>
+                @endif
 
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-line text-left text-xs">
@@ -368,9 +378,6 @@
             </x-ui.card>
 
             @can('assign', $ticket)
-                @php
-                    $eligibleTesters = $qaReverifiers;
-                @endphp
                 <x-ui.card>
                     <x-slot:header>
                         <h3 class="text-sm font-semibold text-slate-900">{{ $ticket->assignee ? 'Reassign QA Tester' : 'Assign QA Tester' }}</h3>

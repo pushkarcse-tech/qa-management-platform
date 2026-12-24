@@ -6,6 +6,7 @@ use App\Actions\TestCases\AssignTestCase;
 use App\Actions\TestCases\CreateTestCase;
 use App\Actions\TestCases\UpdateTestCase;
 use App\Enums\PermissionKey;
+use App\Enums\TicketReviewStatus;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\TestCase;
@@ -96,6 +97,16 @@ class TestCaseForm extends Component
                 session()->flash('status', "Test case {$saved->code} updated.");
             } else {
                 $this->authorize('create', [TestCase::class, $this->project]);
+                $this->ticket = $this->ticket->fresh();
+
+                if ($this->ticket->review_status !== TicketReviewStatus::APPROVED) {
+                    throw ValidationException::withMessages([
+                        'ticket' => __('Test cases can only be created for approved tickets. Current review status: :status.', [
+                            'status' => $this->ticket->review_status->label(),
+                        ]),
+                    ]);
+                }
+
                 $saved = $createAction->handle($actor, $this->ticket, $payload);
                 session()->flash('status', "Test case {$saved->code} created.");
             }
@@ -123,6 +134,7 @@ class TestCaseForm extends Component
             $this->authorize('update', $this->testCase);
         } else {
             $this->authorize('create', [TestCase::class, $this->project]);
+            $this->ticket = $this->ticket->fresh();
         }
 
         $testers = $this->project->members()
@@ -137,6 +149,7 @@ class TestCaseForm extends Component
             'priorities' => $this->project->priorities()->where('is_active', true)->get(),
             'testers' => $testers,
             'isEditing' => $this->testCase !== null,
+            'creationBlocked' => $this->testCase === null && $this->ticket->review_status !== TicketReviewStatus::APPROVED,
         ]);
     }
 }

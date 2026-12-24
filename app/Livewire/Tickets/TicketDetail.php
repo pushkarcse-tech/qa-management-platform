@@ -279,9 +279,14 @@ class TicketDetail extends Component
             fn (User $member): bool => $scopeService->hasActiveProjectPermission($member, $this->project, PermissionKey::TICKET_REVERIFY)
         )->values();
 
+        $eligibleTesters = $activeMembers->filter(
+            fn (User $member): bool => $scopeService->hasActiveProjectPermission($member, $this->project, PermissionKey::TEST_EXECUTION_CREATE)
+        )->values();
+
         return view('livewire.tickets.ticket-detail', [
             'activeMembers' => $activeMembers,
             'qaReverifiers' => $qaReverifiers,
+            'eligibleTesters' => $eligibleTesters,
             'testCases' => $testCases,
             'testingStats' => [
                 'total' => $totalCases,
