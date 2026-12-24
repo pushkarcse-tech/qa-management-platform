@@ -7,6 +7,9 @@
 /vendor
 /node_modules
 
+# Laravel bootstrap cache
+/bootstrap/cache/*.php
+
 # Laravel runtime & private uploads
 /public/build
 /public/hot
