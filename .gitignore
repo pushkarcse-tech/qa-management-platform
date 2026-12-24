@@ -1,0 +1,43 @@
+# Environment & secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Dependencies
+/vendor
+/node_modules
+
+# Laravel runtime & private uploads
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/storage/app/private/*
+!/storage/app/private/.gitignore
+/storage/framework/cache/data/*
+!/storage/framework/cache/data/.gitignore
+/storage/framework/sessions/*
+!/storage/framework/sessions/.gitignore
+/storage/framework/views/*
+!/storage/framework/views/.gitignore
+/storage/logs/*
+!/storage/logs/.gitignore
+
+# Local databases & dumps
+*.sql
+*.sql.gz
+*.sqlite
+*.sqlite3
+
+# Testing & tooling caches
+.phpunit.result.cache
+.phpactor.json
+.idea
+.vscode
+*.log
+Homestead.json
+Homestead.yaml
+auth.json
+Thumbs.db
+.DS_Store
