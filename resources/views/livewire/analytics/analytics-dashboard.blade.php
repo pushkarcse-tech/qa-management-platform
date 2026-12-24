@@ -79,7 +79,7 @@
                     @forelse ($managerMetrics['tickets']['byStatus'] as $row)
                         <div>
                             <div class="mb-1 flex justify-between"><span class="text-slate-700">{{ $row['label'] }}</span><span class="font-semibold tabular-nums">{{ $row['count'] }}</span></div>
-                            <div class="h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full bg-brand-600" style="width: {{ round(($row['count'] / $maxStatus) * 100) }}%"></div></div>
+                            <div class="h-2.5 overflow-hidden rounded-[3px] border border-[#1a1a1a] bg-[#f5f5f5]"><div class="h-full bg-[#1a1a1a]" style="width: {{ round(($row['count'] / $maxStatus) * 100) }}%"></div></div>
                         </div>
                     @empty
                         <p class="text-slate-400">No ticket data for selected filters.</p>
@@ -94,7 +94,7 @@
                     @forelse ($managerMetrics['tickets']['bySeverity'] as $row)
                         <div>
                             <div class="mb-1 flex justify-between"><span class="text-slate-700">{{ $row['label'] }}</span><span class="font-semibold tabular-nums">{{ $row['count'] }}</span></div>
-                            <div class="h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full bg-amber-500" style="width: {{ round(($row['count'] / $maxSev) * 100) }}%"></div></div>
+                            <div class="h-2.5 overflow-hidden rounded-[3px] border border-[#1a1a1a] bg-[#f5f5f5]"><div class="h-full bg-[#242424]" style="width: {{ round(($row['count'] / $maxSev) * 100) }}%"></div></div>
                         </div>
                     @empty
                         <p class="text-slate-400">No severity data for selected filters.</p>
@@ -112,7 +112,7 @@
                     ] as $bar)
                         <div>
                             <div class="mb-1 flex justify-between"><span class="text-slate-700">{{ $bar['label'] }}</span><span class="font-semibold tabular-nums">{{ $bar['count'] }} ({{ $bar['pct'] }}%)</span></div>
-                            <div class="h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full {{ $bar['cls'] }}" style="width: {{ $bar['pct'] }}%"></div></div>
+                            <div class="h-2.5 overflow-hidden rounded-[3px] border border-[#1a1a1a] bg-[#f5f5f5]"><div class="h-full {{ $bar['cls'] }}" style="width: {{ $bar['pct'] }}%"></div></div>
                         </div>
                     @endforeach
                 </div>

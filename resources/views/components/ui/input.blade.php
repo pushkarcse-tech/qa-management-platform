@@ -13,7 +13,7 @@
 
 <div>
     @if ($label)
-        <label for="{{ $inputId }}" class="mb-1 block text-xs font-medium text-slate-700">
+        <label for="{{ $inputId }}" class="mb-1 block text-xs font-bold uppercase tracking-wide text-[#1a1a1a]">
             {{ $label }}
         </label>
     @endif
@@ -22,18 +22,18 @@
         @if ($inputId) id="{{ $inputId }}" @endif
         @if ($name) name="{{ $name }}" @endif
         {{ $attributes->merge([
-            'class' => 'block w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-[0_1px_1px_rgba(15,23,42,0.02)] transition-colors focus:outline-none focus:ring-2 '
+            'class' => 'block w-full rounded-[8px] border-[1.5px] bg-white px-3 py-2 text-sm text-[#1a1a1a] placeholder:text-[#737373] transition-colors focus:outline-none focus:shadow-[2px_2px_0_#1a1a1a] '
                 .($errorMessage
-                    ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20'
-                    : 'border-line-strong focus:border-brand-500 focus:ring-brand-500/20'),
+                    ? 'border-red-700 focus:border-red-700'
+                    : 'border-[#1a1a1a] focus:border-[#1a1a1a]'),
         ]) }}
     >
 
     @if ($hint && ! $errorMessage)
-        <p class="mt-1 text-xs text-slate-500">{{ $hint }}</p>
+        <p class="mt-1 text-xs text-[#525252]">{{ $hint }}</p>
     @endif
 
     @if ($errorMessage)
-        <p class="mt-1 text-xs font-medium text-red-600">{{ $errorMessage }}</p>
+        <p class="mt-1 text-xs font-semibold text-red-700">{{ $errorMessage }}</p>
     @endif
 </div>

@@ -2,14 +2,14 @@
     'padded' => true,
 ])
 
-<section {{ $attributes->merge(['class' => 'overflow-hidden rounded-lg border border-line bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)]']) }}>
+<section {{ $attributes->merge(['class' => 'manga-panel overflow-hidden']) }}>
     @if (isset($header) || isset($actions))
-        <div class="flex flex-col gap-3 border-b border-line px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="manga-screentone flex flex-col gap-3 border-b-2 border-[#1a1a1a] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0">
                 {{ $header ?? '' }}
             </div>
             @isset($actions)
-                <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     {{ $actions }}
                 </div>
             @endisset
@@ -21,7 +21,7 @@
     </div>
 
     @isset($footer)
-        <div class="border-t border-line bg-slate-50/70 px-5 py-3">
+        <div class="border-t-2 border-[#1a1a1a] bg-[#f5f5f5] px-5 py-3">
             {{ $footer }}
         </div>
     @endisset

@@ -1,10 +1,30 @@
 <x-layouts.app title="Dashboard" :breadcrumbs="[['label' => 'Workspace'], ['label' => 'Dashboard']]">
-    <x-ui.page-header
-        :title="'Welcome back, '.$user->name"
-        description="Real-time operational overview scoped strictly to your active roles and project memberships."
-    />
+    {{-- Command Center Hero Strip --}}
+    <div class="manga-panel manga-speed-strip manga-enter p-5 sm:p-6">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
+                <span class="manga-kicker">QA Command Panel</span>
+                <h2 class="manga-display mt-2 text-xl text-[#1a1a1a] sm:text-2xl">
+                    Welcome back, {{ $user->name }}
+                </h2>
+                <p class="mt-1 text-xs font-medium text-[#525252] sm:text-sm">
+                    Live operational overview scoped strictly to your active roles and project memberships.
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <x-ui.button variant="secondary" size="sm" :href="route('projects.index')">Projects</x-ui.button>
+                <x-ui.button variant="secondary" size="sm" :href="route('chat.index')">Project Chat</x-ui.button>
+                @if ($managerStats !== null)
+                    <x-ui.button size="sm" :href="route('approvals.index')">Approval Inbox</x-ui.button>
+                @elseif ($testerStats !== null)
+                    <x-ui.button size="sm" :href="route('test-cases.mine')">My Test Cases</x-ui.button>
+                @endif
+            </div>
+        </div>
+    </div>
 
-    <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {{-- Top Workspace Strip --}}
+    <dl class="manga-enter manga-enter-delay-1 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-ui.stat
             label="My active projects"
             :value="$memberProjectsCount"
@@ -31,137 +51,134 @@
         @endif
     </dl>
 
+    {{-- Asymmetric QA Manager Command Center --}}
     @if ($managerStats !== null)
-        <section class="space-y-3">
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-slate-900">QA Manager Overview</h3>
+        <section class="manga-enter manga-enter-delay-2 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="manga-kicker">Panel 01</span>
+                    <h3 class="manga-display text-base text-[#1a1a1a]">QA Manager Overview</h3>
+                </div>
                 <div class="flex gap-2">
                     <x-ui.button variant="secondary" size="xs" :href="route('approvals.index')">Approval Inbox</x-ui.button>
-                    <x-ui.button variant="secondary" size="xs" :href="route('projects.index')">Projects</x-ui.button>
+                    <x-ui.button variant="secondary" size="xs" :href="route('analytics.index')">Analytics</x-ui.button>
                 </div>
             </div>
-            <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <a href="{{ route('approvals.index') }}" class="block transition-colors hover:border-brand-200">
-                    <x-ui.stat label="Tickets awaiting review" :value="$managerStats['ticketsPendingReview']" meta="Open Approval Inbox" />
+
+            <div class="grid gap-4 lg:grid-cols-12">
+                {{-- Prominent Primary Action Panel --}}
+                <a href="{{ route('approvals.index') }}" class="manga-panel manga-panel-lift flex flex-col justify-between bg-[#1a1a1a] p-5 text-white lg:col-span-5">
+                    <div>
+                        <span class="manga-kicker manga-kicker-light">Priority Queue</span>
+                        <div class="manga-display mt-3 text-4xl tabular-nums text-white">{{ $managerStats['ticketsPendingReview'] }}</div>
+                        <div class="mt-1 text-sm font-bold text-white">Tickets awaiting review</div>
+                        <p class="mt-1 text-xs text-[#cccccc]">Approve, reject, or return tickets for clarification in the Approval Inbox.</p>
+                    </div>
+                    <div class="mt-4 inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-wider text-white underline underline-offset-4">
+                        Open Approval Inbox &rarr;
+                    </div>
                 </a>
-                <a href="{{ route('tickets.index', ['review' => 'needs_clarification']) }}" class="block">
-                    <x-ui.stat label="Needs clarification" :value="$managerStats['ticketsClarification']" meta="Returned to creator" />
-                </a>
-                <a href="{{ route('analytics.index') }}" class="block">
-                    <x-ui.stat label="Pending execution reviews" :value="$managerStats['pendingExecutionReviews']" meta="Awaiting QA Manager sign-off" />
-                </a>
-                <a href="{{ route('analytics.index') }}" class="block">
-                    <x-ui.stat label="Unassigned test cases" :value="$managerStats['unassignedCases']" meta="Ready for tester assignment" />
-                </a>
-                <a href="{{ route('analytics.index') }}" class="block">
-                    <x-ui.stat label="Retests requested" :value="$managerStats['retestsRequested']" meta="Returned for re-execution" />
-                </a>
-                <a href="{{ route('tickets.index', ['review' => 'approved']) }}" class="block">
-                    <x-ui.stat label="Ready for final closure" :value="$managerStats['readyToClose']" meta="All test cases accepted" />
-                </a>
-            </dl>
+
+                {{-- Asymmetric Secondary Metric Grid --}}
+                <dl class="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+                    <a href="{{ route('tickets.index', ['review' => 'needs_clarification']) }}" class="block">
+                        <x-ui.stat label="Needs clarification" :value="$managerStats['ticketsClarification']" meta="Returned to creator" />
+                    </a>
+                    <a href="{{ route('analytics.index') }}" class="block">
+                        <x-ui.stat label="Pending execution reviews" :value="$managerStats['pendingExecutionReviews']" meta="Awaiting QA Manager sign-off" />
+                    </a>
+                    <a href="{{ route('analytics.index') }}" class="block">
+                        <x-ui.stat label="Unassigned test cases" :value="$managerStats['unassignedCases']" meta="Ready for tester assignment" />
+                    </a>
+                    <a href="{{ route('analytics.index') }}" class="block">
+                        <x-ui.stat label="Retests requested" :value="$managerStats['retestsRequested']" meta="Returned for re-execution" />
+                    </a>
+                </dl>
+            </div>
+
+            <a href="{{ route('tickets.index', ['review' => 'approved']) }}" class="manga-panel-sm manga-panel-lift manga-screentone flex items-center justify-between gap-4 px-5 py-3.5">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-[#525252]">Final Closure Gate</div>
+                    <div class="manga-display text-base text-[#1a1a1a]">
+                        {{ $managerStats['readyToClose'] }} {{ \Illuminate\Support\Str::plural('ticket', $managerStats['readyToClose']) }} ready for final closure
+                    </div>
+                </div>
+                <span class="manga-kicker">Inspect &rarr;</span>
+            </a>
         </section>
     @endif
 
+    {{-- Asymmetric QA Tester Operational Workbench --}}
     @if ($testerStats !== null)
-        <section class="space-y-3">
-            <div class="flex items-center justify-between">
-                <h3 class="text-sm font-semibold text-slate-900">QA Tester Workspace</h3>
+        <section class="manga-enter manga-enter-delay-2 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="manga-kicker">Workbench</span>
+                    <h3 class="manga-display text-base text-[#1a1a1a]">QA Tester Workspace</h3>
+                </div>
                 <div class="flex gap-2">
                     <x-ui.button variant="secondary" size="xs" :href="route('test-cases.mine')">My Test Cases</x-ui.button>
                     <x-ui.button variant="secondary" size="xs" :href="route('chat.index')">Project Chat</x-ui.button>
                 </div>
             </div>
-            <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <a href="{{ route('tickets.index', ['assignee' => 'me']) }}" class="block">
-                    <x-ui.stat label="Assigned tickets" :value="$testerStats['assignedTickets']" meta="Active tickets assigned to me" />
+
+            <div class="grid gap-4 lg:grid-cols-12">
+                <a href="{{ route('test-cases.mine') }}" class="manga-panel manga-panel-lift flex flex-col justify-between bg-[#1a1a1a] p-5 text-white lg:col-span-5">
+                    <div>
+                        <span class="manga-kicker manga-kicker-light">Assigned Cases</span>
+                        <div class="manga-display mt-3 text-4xl tabular-nums text-white">{{ $testerStats['assignedCases'] }}</div>
+                        <div class="mt-1 text-sm font-bold text-white">Test cases assigned to you</div>
+                        <p class="mt-1 text-xs text-[#cccccc]">Open your test cases to execute runs, record observations, and upload evidence.</p>
+                    </div>
+                    <div class="mt-4 inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-wider text-white underline underline-offset-4">
+                        Open My Test Cases &rarr;
+                    </div>
                 </a>
-                <a href="{{ route('test-cases.mine') }}" class="block">
-                    <x-ui.stat label="Assigned test cases" :value="$testerStats['assignedCases']" meta="Across authorized projects" />
-                </a>
-                <a href="{{ route('test-cases.mine') }}" class="block">
-                    <x-ui.stat label="Pending executions" :value="$testerStats['pendingExecutions']" meta="Ready to execute" />
-                </a>
-                <a href="{{ route('test-cases.mine') }}" class="block">
-                    <x-ui.stat label="Retests requested" :value="$testerStats['retestsRequested']" meta="Needs fresh run" />
-                </a>
-            </dl>
+
+                <dl class="grid gap-4 sm:grid-cols-3 lg:col-span-7">
+                    <a href="{{ route('tickets.index', ['assignee' => 'me']) }}" class="block">
+                        <x-ui.stat label="Assigned tickets" :value="$testerStats['assignedTickets']" meta="Active tickets assigned to me" />
+                    </a>
+                    <a href="{{ route('test-cases.mine') }}" class="block">
+                        <x-ui.stat label="Pending executions" :value="$testerStats['pendingExecutions']" meta="Ready to execute" />
+                    </a>
+                    <a href="{{ route('test-cases.mine') }}" class="block">
+                        <x-ui.stat label="Retests requested" :value="$testerStats['retestsRequested']" meta="Needs fresh run" />
+                    </a>
+                </dl>
+            </div>
+
             @if ($testerStats['clarificationTickets'] > 0)
                 <x-ui.alert variant="warning">
                     You have <strong>{{ $testerStats['clarificationTickets'] }}</strong> {{ \Illuminate\Support\Str::plural('ticket', $testerStats['clarificationTickets']) }} returned for clarification.
-                    <a href="{{ route('tickets.index', ['review' => 'needs_clarification']) }}" class="ml-1 font-medium underline">Review tickets &rarr;</a>
+                    <a href="{{ route('tickets.index', ['review' => 'needs_clarification']) }}" class="ml-1 font-bold underline">Review tickets &rarr;</a>
                 </x-ui.alert>
             @endif
         </section>
     @endif
 
-    @if ($canViewUsers || $canManageRoles || $canViewAudit)
-        <div class="grid gap-4 md:grid-cols-3">
-            @if ($canViewUsers)
-                <a href="{{ route('admin.users.index') }}" class="group rounded-lg border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-brand-200 hover:bg-brand-50/20">
-                    <h3 class="text-sm font-semibold text-slate-900">User Management</h3>
-                    <p class="mt-1 text-xs text-slate-500">Send invitations, manage active accounts, and assign global roles.</p>
-                </a>
-            @endif
-
-            @if ($canManageRoles)
-                <a href="{{ route('admin.roles.index') }}" class="group rounded-lg border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-brand-200 hover:bg-brand-50/20">
-                    <h3 class="text-sm font-semibold text-slate-900">Roles &amp; Permissions</h3>
-                    <p class="mt-1 text-xs text-slate-500">Manage the permission matrix and review the D-05 bypass allowlist.</p>
-                </a>
-            @endif
-
-            @if ($canViewAudit)
-                <a href="{{ route('admin.audit-logs.index') }}" class="group rounded-lg border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors hover:border-brand-200 hover:bg-brand-50/20">
-                    <h3 class="text-sm font-semibold text-slate-900">Audit Logs</h3>
-                    <p class="mt-1 text-xs text-slate-500">Inspect append-only authentication and privileged access events.</p>
-                </a>
-            @endif
-        </div>
-    @endif
-
-    @if ($canViewAudit)
-        <x-ui.card :padded="false">
-            <x-slot:header>
-                <h3 class="text-sm font-semibold text-slate-900">Recent Audit Activity</h3>
-                <p class="text-xs text-slate-500">Latest recorded events from the append-only audit log.</p>
-            </x-slot:header>
-            <x-slot:actions>
-                <x-ui.button variant="secondary" size="sm" :href="route('admin.audit-logs.index')">View all</x-ui.button>
-            </x-slot:actions>
-
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-line text-left text-sm">
-                    <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                        <tr>
-                            <th class="px-5 py-2.5">Timestamp (IST)</th>
-                            <th class="px-5 py-2.5">Event</th>
-                            <th class="px-5 py-2.5">Actor</th>
-                            <th class="px-5 py-2.5">IP</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line">
-                        @forelse ($recentAuditLogs as $log)
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="whitespace-nowrap px-5 py-2.5 text-xs tabular-nums text-slate-600">
-                                    {{ $log->created_at?->setTimezone('Asia/Kolkata')->format('d M Y, H:i:s') }}
-                                </td>
-                                <td class="px-5 py-2.5">
-                                    <x-ui.badge variant="neutral" mono>{{ $log->action }}</x-ui.badge>
-                                </td>
-                                <td class="px-5 py-2.5 text-xs text-slate-700">{{ $log->actor?->email ?? 'System' }}</td>
-                                <td class="px-5 py-2.5 font-mono text-xs text-slate-500">{{ $log->ip_address ?? '—' }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="4" class="px-5 py-8 text-center text-xs text-slate-500">
-                                    No audit events recorded yet.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+    {{-- Administration Shortcut Panels (Audit Trail lives strictly in its dedicated sidebar link) --}}
+    @if ($canViewUsers || $canManageRoles)
+        <section class="manga-enter manga-enter-delay-2 space-y-3">
+            <div class="flex items-center gap-2">
+                <span class="manga-kicker manga-kicker-light">Global Admin</span>
+                <h3 class="manga-display text-base text-[#1a1a1a]">Administration Console</h3>
             </div>
-        </x-ui.card>
+            <div class="grid gap-4 md:grid-cols-2">
+                @if ($canViewUsers)
+                    <a href="{{ route('admin.users.index') }}" class="manga-panel-sm manga-panel-lift block p-5">
+                        <h3 class="manga-display text-sm text-[#1a1a1a]">User Management</h3>
+                        <p class="mt-1 text-xs text-[#525252]">Send invitations, manage active accounts, and assign global roles.</p>
+                    </a>
+                @endif
+
+                @if ($canManageRoles)
+                    <a href="{{ route('admin.roles.index') }}" class="manga-panel-sm manga-panel-lift block p-5">
+                        <h3 class="manga-display text-sm text-[#1a1a1a]">Roles &amp; Permissions</h3>
+                        <p class="mt-1 text-xs text-[#525252]">Manage the permission matrix and review the D-05 bypass allowlist.</p>
+                    </a>
+                @endif
+            </div>
+        </section>
     @endif
 </x-layouts.app>

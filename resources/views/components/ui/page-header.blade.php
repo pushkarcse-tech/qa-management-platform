@@ -3,11 +3,11 @@
     'description' => null,
 ])
 
-<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+<div class="manga-speed-strip manga-enter flex flex-col gap-3 rounded-[8px] border-2 border-[#1a1a1a] bg-white px-5 py-4 shadow-[4px_4px_0_#1a1a1a] sm:flex-row sm:items-center sm:justify-between">
     <div class="min-w-0">
-        <h2 class="text-lg font-semibold tracking-tight text-slate-900">{{ $title }}</h2>
+        <h2 class="manga-display text-lg text-[#1a1a1a] sm:text-xl">{{ $title }}</h2>
         @if ($description)
-            <p class="mt-0.5 text-sm text-slate-500">{{ $description }}</p>
+            <p class="mt-0.5 text-xs font-medium text-[#525252] sm:text-sm">{{ $description }}</p>
         @endif
     </div>
     @isset($actions)

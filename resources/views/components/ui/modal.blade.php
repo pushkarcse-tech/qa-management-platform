@@ -5,24 +5,24 @@
     'closeAction' => null,
 ])
 
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-label="{{ $title }}">
-    <div class="w-full {{ $maxWidth }} overflow-hidden rounded-lg border border-line bg-white shadow-xl">
-        <div class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-[#1a1a1a]/55 p-4 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-label="{{ $title }}">
+    <div class="manga-panel manga-enter w-full {{ $maxWidth }} overflow-hidden shadow-[6px_6px_0_#1a1a1a]">
+        <div class="manga-screentone flex items-start justify-between gap-4 border-b-2 border-[#1a1a1a] px-5 py-4">
             <div>
-                <h3 class="text-sm font-semibold text-slate-900">{{ $title }}</h3>
+                <h3 class="manga-display text-base text-[#1a1a1a]">{{ $title }}</h3>
                 @if ($description)
-                    <p class="mt-0.5 text-xs text-slate-500">{{ $description }}</p>
+                    <p class="mt-0.5 text-xs text-[#525252]">{{ $description }}</p>
                 @endif
             </div>
             @if ($closeAction)
                 <button
                     type="button"
                     wire:click="{{ $closeAction }}"
-                    class="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                    class="rounded-[6px] border border-[#1a1a1a] bg-white p-1 text-[#1a1a1a] hover:bg-[#f5f5f5]"
                     aria-label="Close dialog"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                        <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 6 6 18" /><path d="m6 6 12 12" />
                     </svg>
                 </button>
             @endif
@@ -33,7 +33,7 @@
         </div>
 
         @isset($footer)
-            <div class="flex items-center justify-end gap-2 border-t border-line bg-slate-50/70 px-5 py-3">
+            <div class="flex items-center justify-end gap-2 border-t-2 border-[#1a1a1a] bg-[#f5f5f5] px-5 py-3">
                 {{ $footer }}
             </div>
         @endisset

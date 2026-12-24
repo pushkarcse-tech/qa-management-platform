@@ -10,15 +10,15 @@
 
 <div class="space-y-1">
     @if ($label)
-        <label class="block text-xs font-medium text-slate-700">{{ $label }}</label>
+        <label class="block text-xs font-bold uppercase tracking-wide text-[#1a1a1a]">{{ $label }}</label>
     @endif
 
     <div
         wire:ignore
         x-data="window.qaRichTextEditor(@js($initial), @js($model), @js($placeholder))"
-        class="overflow-hidden rounded-md border {{ $error ? 'border-red-400' : 'border-line-strong' }} bg-white focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/20"
+        class="overflow-hidden rounded-[8px] border-[1.5px] {{ $error ? 'border-red-700' : 'border-[#1a1a1a]' }} bg-white focus-within:shadow-[2px_2px_0_#1a1a1a]"
     >
-        <div class="flex flex-wrap items-center gap-0.5 border-b border-line bg-slate-50 px-2 py-1.5" role="toolbar" aria-label="Formatting toolbar">
+        <div class="manga-screentone flex flex-wrap items-center gap-0.5 border-b-[1.5px] border-[#1a1a1a] px-2 py-1.5" role="toolbar" aria-label="Formatting toolbar">
             @foreach ([
                 ['cmd' => 'bold', 'name' => 'bold', 'label' => 'B', 'title' => 'Bold (Ctrl/Cmd+B)', 'cls' => 'font-bold'],
                 ['cmd' => 'italic', 'name' => 'italic', 'label' => 'I', 'title' => 'Italic (Ctrl/Cmd+I)', 'cls' => 'italic'],

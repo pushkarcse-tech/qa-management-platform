@@ -54,8 +54,8 @@
                             </td>
                             <td class="whitespace-nowrap px-5 py-3">
                                 <div class="flex items-center gap-2">
-                                    <div class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-200">
-                                        <div class="h-full bg-brand-600" style="width: {{ $rd['readinessPercent'] }}%"></div>
+                                    <div class="h-2 w-20 overflow-hidden rounded-[3px] border border-[#1a1a1a] bg-[#f5f5f5]">
+                                        <div class="h-full bg-[#1a1a1a]" style="width: {{ $rd['readinessPercent'] }}%"></div>
                                     </div>
                                     <span class="tabular-nums text-slate-700">{{ $rd['readinessPercent'] }}%</span>
                                 </div>
