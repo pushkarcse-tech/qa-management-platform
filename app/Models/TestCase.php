@@ -6,6 +6,7 @@ use App\Enums\TestCaseStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class TestCase extends Model
@@ -53,5 +54,15 @@ class TestCase extends Model
     public function history(): HasMany
     {
         return $this->hasMany(TestCaseHistory::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
+    public function executions(): HasMany
+    {
+        return $this->hasMany(TestExecution::class)->orderByDesc('execution_no');
+    }
+
+    public function latestExecution(): HasOne
+    {
+        return $this->hasOne(TestExecution::class)->latestOfMany('execution_no');
     }
 }

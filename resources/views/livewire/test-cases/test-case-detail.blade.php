@@ -47,6 +47,86 @@
                 </div>
             </x-ui.card>
 
+            @can('create', [\App\Models\TestExecution::class, $testCase])
+                <x-ui.card>
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-slate-900">Submit Test Execution</h3>
+                        <p class="text-xs text-slate-500">Every submission creates a new historical record; prior runs are never overwritten.</p>
+                    </x-slot:header>
+
+                    <form wire:submit="submitExecution" class="space-y-4">
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <x-ui.select label="Result" wire:model="executionResult">
+                                <option value="pass">Pass</option>
+                                <option value="fail">Fail</option>
+                                <option value="blocked">Blocked</option>
+                            </x-ui.select>
+                        </div>
+
+                        <x-ui.textarea
+                            label="Observations (mandatory for Fail or Blocked)"
+                            wire:model="executionObservations"
+                            rows="3"
+                            placeholder="Record observed behavior, steps performed, or blocker details..."
+                        />
+
+                        <div>
+                            <x-ui.button type="submit" size="sm" wire:loading.attr="disabled">Submit execution</x-ui.button>
+                        </div>
+                    </form>
+                </x-ui.card>
+            @endcan
+
+            <x-ui.card :padded="false">
+                <x-slot:header>
+                    <h3 class="text-sm font-semibold text-slate-900">Execution History</h3>
+                    <p class="text-xs text-slate-500 tabular-nums">{{ $testCase->executions->count() }} {{ \Illuminate\Support\Str::plural('run', $testCase->executions->count()) }}</p>
+                </x-slot:header>
+
+                <div class="divide-y divide-line">
+                    @forelse ($testCase->executions as $execution)
+                        <div class="space-y-2.5 px-5 py-4 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono font-semibold text-slate-900">#{{ $execution->execution_no }}</span>
+                                    <x-ui.badge :variant="$execution->result->badgeVariant()" dot>{{ $execution->result->label() }}</x-ui.badge>
+                                    <x-ui.badge :variant="$execution->review_status->badgeVariant()">{{ $execution->review_status->label() }}</x-ui.badge>
+                                </div>
+                                <span class="tabular-nums text-slate-500">
+                                    {{ $execution->executor?->name ?? 'Tester' }} &middot; {{ $execution->executed_at?->setTimezone($project->timezone)->format('d M Y, H:i') }}
+                                </span>
+                            </div>
+
+                            @if ($execution->observations)
+                                <p class="whitespace-pre-line text-slate-700">{{ $execution->observations }}</p>
+                            @endif
+
+                            @if ($execution->reviewer)
+                                <div class="rounded border border-line bg-slate-50 px-3 py-2 text-slate-600">
+                                    Reviewed by <span class="font-medium text-slate-800">{{ $execution->reviewer->name }}</span>
+                                    ({{ $execution->reviewed_at?->setTimezone($project->timezone)->format('d M Y, H:i') }}):
+                                    {{ $execution->review_comment ?: 'No comment' }}
+                                </div>
+                            @endif
+
+                            @can('review', $execution)
+                                <div class="space-y-2 rounded-md border border-brand-200 bg-brand-50/40 p-3">
+                                    <x-ui.input label="Review comment (mandatory for retest)" wire:model="reviewComment" placeholder="Feedback for the tester..." />
+                                    <div class="flex gap-2">
+                                        <x-ui.button size="xs" wire:click="reviewExecution({{ $execution->id }}, true)">Accept result</x-ui.button>
+                                        <x-ui.button variant="danger-outline" size="xs" wire:click="reviewExecution({{ $execution->id }}, false)">Request retest</x-ui.button>
+                                    </div>
+                                </div>
+                            @endcan
+                        </div>
+                    @empty
+                        <div class="px-5 py-6 text-center text-xs text-slate-500">
+                            No executions submitted yet.
+                        </div>
+                    @endforelse
+                </div>
+            </x-ui.card>
+
             <x-ui.card :padded="false">
                 <x-slot:header>
                     <h3 class="text-sm font-semibold text-slate-900">Test Case History</h3>

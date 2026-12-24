@@ -3,10 +3,13 @@
 namespace App\Livewire\TestCases;
 
 use App\Actions\TestCases\AssignTestCase;
+use App\Actions\TestCases\ReviewTestExecution;
+use App\Actions\TestCases\SubmitTestExecution;
 use App\Enums\PermissionKey;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\TestCase;
+use App\Models\TestExecution;
 use App\Models\User;
 use App\Services\Authorization\PermissionScopeService;
 use Illuminate\Contracts\View\View;
@@ -23,6 +26,12 @@ class TestCaseDetail extends Component
     public string $assignTesterId = '';
 
     public string $assignReason = '';
+
+    public string $executionResult = 'pass';
+
+    public string $executionObservations = '';
+
+    public string $reviewComment = '';
 
     public ?string $feedbackMessage = null;
 
@@ -63,6 +72,48 @@ class TestCaseDetail extends Component
         }
     }
 
+    public function submitExecution(SubmitTestExecution $action): void
+    {
+        $this->feedbackMessage = null;
+        $this->errorMessage = null;
+        $this->authorize('create', [TestExecution::class, $this->testCase]);
+
+        /** @var User $actor */
+        $actor = Auth::user();
+
+        try {
+            $execution = $action->handle($actor, $this->testCase, $this->executionResult, $this->executionObservations);
+            $this->executionObservations = '';
+            $this->feedbackMessage = "Execution #{$execution->execution_no} ({$execution->result->label()}) submitted for review.";
+        } catch (ValidationException $e) {
+            $this->errorMessage = collect($e->errors())->flatten()->first();
+        }
+    }
+
+    public function reviewExecution(int $executionId, bool $accept, ReviewTestExecution $action): void
+    {
+        $this->feedbackMessage = null;
+        $this->errorMessage = null;
+
+        $execution = TestExecution::query()
+            ->where('test_case_id', $this->testCase->getKey())
+            ->whereKey($executionId)
+            ->firstOrFail();
+
+        $this->authorize('review', $execution);
+
+        /** @var User $actor */
+        $actor = Auth::user();
+
+        try {
+            $updated = $action->handle($actor, $execution, $accept, $this->reviewComment);
+            $this->reviewComment = '';
+            $this->feedbackMessage = "Execution #{$updated->execution_no} marked {$updated->review_status->label()}.";
+        } catch (ValidationException $e) {
+            $this->errorMessage = collect($e->errors())->flatten()->first();
+        }
+    }
+
     public function render(PermissionScopeService $scopeService): View
     {
         $this->testCase = TestCase::query()
@@ -72,6 +123,8 @@ class TestCaseDetail extends Component
                 'priority',
                 'assignedTester',
                 'creator',
+                'executions.executor',
+                'executions.reviewer',
                 'history.actor',
                 'history.fromUser',
                 'history.toUser',
