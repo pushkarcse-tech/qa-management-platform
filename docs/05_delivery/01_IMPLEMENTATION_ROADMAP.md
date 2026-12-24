@@ -17,30 +17,32 @@ Exit criteria:
 
 ## Phase 1 — Foundation and identity
 Deliverables:
-- Laravel project, database, starter authentication.
-- Admin-controlled user creation/invitation.
-- Admin email invitations, email verification/reset, session policy (email + password; no mandatory MFA).
-- User active/deactivated lifecycle.
-- Login audit.
-- Seeded roles and permissions.
+- Laravel project, database, **Laravel Fortify** authentication + **Livewire** UI shell (verify Laravel 13 compatibility before installing packages).
+- Admin-controlled user creation/invitation (public registration disabled).
+- Admin email invitations (**72-hour, single-use, hashed tokens**; email verified on acceptance), **12-char min password**, **120-min idle session timeout**, email + password with **no mandatory 2FA**.
+- Interactive **`app:create-super-admin`** command for initial admin setup.
+- User active/deactivated lifecycle and immediate session revocation.
+- Login audit and `audit_logs` foundation.
+- Seeded roles and permissions via **`spatie/laravel-permission`** (after verifying Laravel 13 compatibility).
 
 Tests:
 - Auth lifecycle.
 - Session invalidation.
-- Permission denial.
+- Permission denial and multi-role union behavior (D-04; no explicit deny).
 - Admin-only user management.
 
 ## Phase 2 — Projects and scoped access
 Deliverables:
 - Project CRUD/archive.
-- Project membership and project-level roles.
-- Configurable module/severity/priority/environment.
+- Project membership and project-level roles (enforcing `D-05` 8-permission enumerated Super Admin bypass; `project.member.manage` does not grant access to tickets/attachments/releases/chat).
+- Configurable module/severity (default: Critical, High, Medium, Low), priority (default: P1 Urgent, P2 High, P3 Normal, P4 Low), environment, and display timezone (default: `Asia/Kolkata`, UTC storage; confirmed D-18).
 - Permission matrix UI.
 - Scope-aware policies.
 
 Tests:
 - Cross-project access denial.
-- Role union behavior.
+- Role union behavior (D-04).
+- Super Admin bypass denied for non-enumerated project actions and audited when an explicitly enumerated global permission bypasses project membership (D-05).
 - Project member removal.
 - Permission change audit.
 
@@ -51,7 +53,9 @@ Deliverables:
 - List filters, pagination and initial Kanban.
 - Comments, attachments and activity timeline.
 - Assignment history and primary owner.
-- Centralized state machine and immutable status history.
+- Centralized state machine (`picked` explicit per `D-STATE`; no `draft` status in v1 per `D-07`; edit locks once development starts; `closed_invalid` reopen requires `ticket.reopen_closed` + mandatory reason per `D-08b`) and immutable status history.
+- QA reverification reassignment by QA Head with mandatory reason and audit history (`D-10`, dedicated `ticket_reverifications` table).
+- Tiptap rich-text editor with mandatory server-side `symfony/html-sanitizer` allowlist (`D-17`) and private ticket attachments (5 files / 20 MB each, MIME check, ZIP download-only per `D-16b`).
 
 Tests:
 - Ticket CRUD and validation.
@@ -62,11 +66,11 @@ Tests:
 
 ## Phase 4 — Approval engine
 Deliverables:
-- Workflow builder and versioning.
-- Sequential, any-one and all-of steps.
+- Workflow builder and immutable version pinning (`D-11`; edits affect future instances only).
+- Sequential, `any-one-of` and `all-of` steps with DB transactions and row locking; reject/send-back stops step with mandatory comment (`D-12`).
 - Approver resolution by role/user/reporting manager.
 - Approve/reject/send-back.
-- SLA reminders/escalation and delegation.
+- SLA reminders/escalation (never auto-approve) and explicit missing/inactive approver fallback with audit record (`D-13`). Delegation supported.
 
 Tests:
 - Every mode and branch.

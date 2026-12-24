@@ -18,10 +18,11 @@ Do not silently change requirements. Label suggestions as recommendations and as
 ## Stack constraints
 - PHP 8.3+ and Laravel 13 (owner confirmed).
 - MySQL 8 / InnoDB / utf8mb4.
-- Blade + Livewire + Alpine + Tailwind for web UI.
-- Use Laravel-supported authentication starter kit/Fortify capabilities.
+- Blade + Livewire + Alpine + Tailwind for web UI (`D-PHASE1-AUTH`).
+- Use **Laravel Fortify** for authentication (`D-PHASE1-AUTH`; public registration disabled, no mandatory 2FA).
 - Use Laravel Policies/Gates and project-aware permissions.
-- Evaluate `spatie/laravel-permission` compatibility and teams behavior before adoption.
+- Use **`spatie/laravel-permission`** after verifying Laravel 13 compatibility and global/project-scope behavior before install (`D-PHASE1-AUTH`).
+- Use **Tiptap** (or equivalent maintained editor) + mandatory server-side **`symfony/html-sanitizer`** allowlist (`D-17`).
 - Use simple polling for v1 group discussions (no Reverb/Echo or WebSockets in v1).
 - Use private file storage.
 - Hosting decisions deferred until deployment planning (database queue + local private storage for local dev).
@@ -34,8 +35,13 @@ Do not silently change requirements. Label suggestions as recommendations and as
 - Removing a user from a project must revoke access to its tickets, attachments, releases and discussion groups.
 - Use one primary developer owner per ticket, a separate `closed_invalid` ticket status, archive-only projects (never permanently delete), and in-app + email notifications initially.
 - Admins invite users by email; disable public self-registration.
+- Effective permissions are the union of all assigned roles, with no explicit deny mechanism in v1; all checks run server-side (D-04).
+- Project membership is required to access project-scoped data. Super Admin may bypass project membership **only** for these 8 explicitly enumerated global permissions: `user.manage`, `user.invite`, `role.manage`, `workflow.manage`, `project.create`, `project.archive`, `audit.view`, `project.member.manage`. `project.member.manage` must **not** grant access to project tickets, attachments, releases, or private chat history. Every privileged bypass must be permission-specific and audited — never implement an unrestricted or implicit bypass (D-05).
 - Developers can view all tickets in their assigned projects, but every ticket action remains separately permission-controlled.
-- Authentication is email + password. Mandatory 2FA/MFA is not required; do not force MFA enrollment or challenges.
+- Ticket rules: no `draft` status in v1 (`D-07`), `picked` is an explicit status (`D-STATE`), core reproduction fields locked once development starts (`D-07`), `closed`/`closed_invalid` read-only except authorized reopen (`ticket.reopen_closed` + mandatory reason, `D-08b`), QA Head can reassign reverification with mandatory reason and audit (`D-10`).
+- Workflow rules: immutable pinned versions (`D-11`), transactional `any-one-of`/`all-of` rules (`D-12`), never auto-approve on timeout and explicit fallback + audit for missing/inactive approvers (`D-13`).
+- Files & time: private storage, server-side MIME verification, ticket 5×20 MB / release 10×25 MB quotas, ZIP download-only (`D-16b`); UTC storage, `Asia/Kolkata` display timezone, default Critical/High/Medium/Low & P1–P4 (`D-18`, numerical SLA durations deferred).
+- Authentication is email + password (`D-PHASE1-AUTH`: 72h single-use hashed invites, verify email on accept, 12-char min password, 120-min idle timeout, interactive `app:create-super-admin`). Mandatory 2FA/MFA is not required; do not force MFA enrollment or challenges.
 
 ## Non-negotiable engineering rules
 1. Inspect existing code before editing.

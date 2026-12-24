@@ -7,9 +7,10 @@
 | Runtime | PHP 8.3+ | Required by Laravel 13 |
 | Framework | Laravel 13 | Supported framework for a new December 2026 build |
 | Database | MySQL 8, InnoDB, utf8mb4 | Relational integrity and transactions |
-| UI | Blade + Livewire + Alpine.js + Tailwind CSS | Cohesive Laravel full-stack approach; avoids separate SPA complexity |
-| Authentication | Official Laravel starter kit / Fortify capabilities | Maintained auth foundation |
-| RBAC | spatie/laravel-permission, teams enabled if project-scoped role mapping is validated | Mature permission management |
+| UI | Blade + Livewire + Alpine.js + Tailwind CSS | Confirmed (`D-PHASE1-AUTH`); cohesive Laravel full-stack approach |
+| Authentication | Laravel Fortify (registration & mandatory 2FA disabled) | Confirmed (`D-PHASE1-AUTH`); verify Laravel 13 compatibility before install |
+| RBAC | `spatie/laravel-permission` | Confirmed (`D-PHASE1-AUTH`); verify Laravel 13 compatibility (`^7.0` / `^8.0`) & global/project scope design before install |
+| Rich Text | Tiptap (or equivalent maintained editor) + `symfony/html-sanitizer` | Confirmed (`D-17`); strict server-side allowlist sanitization |
 | Realtime / Chat | Simple authenticated polling (Livewire) in v1 | Reverb + Echo deferred post-v1 |
 | Queue/cache | Redis + Horizon in production where supported | Notifications, email, escalations and aggregation |
 | Local queue | Database queue acceptable for development | Low-friction setup |
@@ -55,6 +56,10 @@ flowchart TD
 
 Every command that changes business state must pass authentication, project scope, authorization, validation and domain invariants.
 
+Authorization rules (confirmed D-04 & D-05):
+- **Permission union (D-04):** Effective permissions are the union of permissions granted by all roles assigned to the user; no explicit deny mechanism exists in v1. All checks run server-side.
+- **Global permission override (D-05):** Project membership is required to access project-scoped data. `Super Admin` may bypass project membership **only** for these explicitly enumerated global permissions: `user.manage`, `user.invite`, `role.manage`, `workflow.manage`, `project.create`, `project.archive`, `audit.view`, `project.member.manage` (no unrestricted or implicit `Gate::before` bypass). `project.member.manage` must **not** grant access to project tickets, attachments, releases, or private chat history. Every privileged bypass must write an entry to `audit_logs`.
+
 ## 4. Module boundaries
 
 | Module | Owns | Must not own |
@@ -93,8 +98,7 @@ Do not put business rules only in Livewire components or controllers. Controller
 
 ## 6. Ticket state machine
 
-Suggested explicit internal states (subject to owner approval):
-- `draft`
+Confirmed internal states (`D-07` removes `draft` in v1; `D-STATE` makes `picked` explicit; `D-08` adds `closed_invalid`):
 - `pending_approval`
 - `open`
 - `picked`
@@ -106,17 +110,15 @@ Suggested explicit internal states (subject to owner approval):
 - `reopened`
 - `closed`
 
-`picked` may be a status or an assignment event; choose one representation and use it consistently. If state is `picked`, the developer validation action transitions to `in_progress` or `invalid_pending_qa_decision`.
+`picked` is an explicit ticket status (`D-STATE`). Validation transitions a `picked` ticket to `in_progress` or `invalid_pending_qa_decision`.
 
 Example transition outline:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> draft
-  draft --> pending_approval
-  draft --> open
+  [*] --> pending_approval: workflow required
+  [*] --> open: no pre-open approval
   pending_approval --> open: approved
-  pending_approval --> draft: sent back
   open --> picked
   picked --> in_progress: valid
   picked --> invalid_pending_qa_decision: invalid
@@ -127,7 +129,8 @@ stateDiagram-v2
   reverification --> closed: pass
   reverification --> reopened: fail
   reopened --> in_progress: same owner resumes
-  closed --> reopened: special permission
+  closed --> reopened: ticket.reopen_closed + reason
+  closed_invalid --> reopened: ticket.reopen_closed + reason
 ```
 
 All transitions must:

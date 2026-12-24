@@ -16,12 +16,25 @@ This file is the single source of truth for owner-confirmed decisions, deferred 
 | D-01 | Framework & runtime stack | Use **Laravel 13**, **PHP 8.3+**, and **MySQL 8** (`InnoDB`, `utf8mb4`). (Laravel 11 security support ended 12 March 2026; Laravel 13 security support runs through 17 March 2028.) | 2026-12-24 |
 | D-02 | Organization / tenancy | **Single organization** with multiple projects. No multi-tenancy, tenant tables, or organization switching in v1. | Confirmed |
 | D-03 | User onboarding | Disable public self-registration. **Admins invite users by email**, and invited users set their own password securely. | Confirmed |
+| D-04 | Permission union | **Effective permissions are the union** of permissions granted by all roles assigned to a user. **No explicit deny mechanism in v1.** All permissions must still be checked server-side. | 2026-12-24 |
+| D-05 | Global permission override | **Project membership is required** to access project-scoped data. **Super Admin may bypass project membership only for these explicitly enumerated global permissions:** `user.manage`, `user.invite`, `role.manage`, `workflow.manage`, `project.create`, `project.archive`, `audit.view`, `project.member.manage`. **`project.member.manage` must NOT automatically grant access to project tickets, attachments, releases, or private chat history.** Every privileged bypass must be permission-specific and audited. Do not implement an unrestricted or implicit bypass. | 2026-12-24 |
 | D-06 | Developer ticket visibility | **Developers can view all tickets in their assigned projects.** Viewing does not automatically grant action permissions; every action is separately permission-checked on the server. | Confirmed |
+| D-07 | Ticket editable fields & `draft` status | **No `draft` status in v1.** Allow authorized edits while `open` or `pending_approval`. Lock core reproduction details once development starts (`picked` / `in_progress` / `invalid_pending_qa_decision`). Resolved and closed tickets (`resolved`, `reverification`, `closed`, `closed_invalid`) are read-only except through explicitly authorized workflows. | 2026-12-24 |
 | D-08 | Invalid ticket outcome | Use a separate **`closed_invalid`** terminal ticket status (distinct from normal `closed`). | 2026-12-24 |
+| D-08b | Reopening `closed_invalid` & metrics | Reopening `closed_invalid` requires **`ticket.reopen_closed`** and a **mandatory reason**. Track invalid tickets **separately from normal cycle-time metrics**. | 2026-12-24 |
 | D-09 | Ticket ownership | **One primary developer owner per ticket** at a time. (Optional watchers/collaborators remain separate if needed.) | 2026-12-24 |
+| D-10 | Reverification reassignment | **QA Head** may reassign reverification to another active QA member in the same project, with a **mandatory reason and audit history**. | 2026-12-24 |
+| D-11 | Workflow versioning | **Pin immutable workflow versions** to approval instances. Workflow edits affect **future instances only**. | 2026-12-24 |
+| D-12 | Approval completion rules | **`any-one-of`:** first approval completes the step. **`all-of`:** every assigned approver must approve. Rejection or send-back stops the step with a **mandatory comment**. Use **database transactions and row locking** for concurrent decisions. | 2026-12-24 |
+| D-13 | SLA escalation & missing approvers | **Never automatically approve on timeout.** Escalate overdue approvals to configured escalation targets. Missing or inactive approvers must trigger an **explicit fallback and audit record** (never silently skip). | 2026-12-24 |
 | D-14 | Chat member removal | Once removed from a group, a user **immediately loses access to all past and future messages** in that group. Enforce on the server side (not just hidden in the UI). Retained messages remain stored per retention/audit policy. | Confirmed |
 | D-14b | Chat member re-added | If a removed user is later **re-added** to a chat group, they **must only see messages sent after they rejoin** (enforced via `history_access_from`). | 2026-12-24 |
 | D-15 / D-16 / D-24 | Simple v1 chat scope | V1 discussion groups use **simple plain-text messaging with polling**, sender name, timestamp, basic unread indication, and optional `#PRJ-101` ticket references. **Deferred from v1:** attachments, replies/threads, `@mentions`, emoji reactions, per-message read receipts, typing indicators, message editing/soft-deletion, advanced message search, and Reverb/WebSocket servers. | 2026-12-24 |
+| D-16b | Attachment allowlists & quotas | **Private storage**, random filenames, and server-side byte-level MIME verification. **Tickets:** max **5 files, 20 MB each** (`png`, `jpg`, `jpeg`, `webp`, `gif`, `pdf`, `txt`, `log`, `csv`, `json`, `mp4`, `zip`). **Releases:** max **10 files, 25 MB each** (same allowlist + non-macro `.docx`/`.xlsx`/`.pptx`). Block executables, scripts, `.html`, `.svg`, `.php`, `.sh`, `.exe`, and Office macros. **ZIP files are download-only and never extracted.** Malware scanning deferred until production planning. | 2026-12-24 |
+| D-17 | Rich-text editor & sanitization | Use **Tiptap** (or an equivalent maintained editor). Mandatory server-side HTML sanitization via **`symfony/html-sanitizer`** with a strict allowlist; validate URL schemes (`http`/`https`/`mailto`) and remove unsafe HTML and event attributes. | 2026-12-24 |
+| D-18 | Default severities, priorities & timezone | Store timestamps in **UTC**. Default display timezone **`Asia/Kolkata`**. Default severities: **Critical, High, Medium, Low**. Default priorities: **P1 Urgent, P2 High, P3 Normal, P4 Low**. *(Numerical SLA durations remain deferred until Phase 4 / Phase 7.)* | 2026-12-24 |
+| D-STATE | `picked` modeling choice | Treat **`picked` as an explicit ticket status** (matching the state machine in `02_architecture/01_TECHNICAL_ARCHITECTURE.md`). | 2026-12-24 |
+| D-PHASE1-AUTH | Phase 1 authentication & stack defaults | **Laravel Fortify** (auth), **Livewire** (interactive UI), **`spatie/laravel-permission`** (RBAC — verify Laravel 13 compatibility before install). **No public registration.** Admin-managed email invitations with **72-hour, single-use, hashed invitation tokens**; **email verification on invitation acceptance**. Minimum **12-character passwords**, **120-minute idle session timeout**, **no mandatory 2FA**. Initial admin setup via interactive **`app:create-super-admin`** command. | 2026-12-24 |
 | D-23 | Notification channels | Use **in-app and email notifications** initially. Browser push notifications are deferred to a later phase. | 2026-12-24 |
 | D-25 | Project deletion | **Archive projects** instead of permanently deleting them. Never cascade-delete tickets or audit history. | 2026-12-24 |
 | D-26 | Project member removal | **Removing a user from a project immediately revokes access** to that project's tickets, attachments, releases, and discussion groups. | 2026-12-24 |
@@ -48,21 +61,10 @@ These do not block Phase 0 setup, but must be confirmed before coding the phase 
 
 | ID | Topic | Recommended Default | Needed Before |
 |---|---|---|---|
-| D-04 | Multi-role permission union vs. explicit deny | Union of assigned roles; no explicit deny in v1 | Phase 1 / Phase 2 |
-| D-05 | Global vs. project-scoped permission precedence | Project membership required for project data; global Super Admin bypass explicitly enumerated and audited | Phase 2 |
-| D-07 | Ticket editable fields per status (plus whether `draft` state is needed) | QA can edit title/description/attachments while unpicked/open; locked once resolved/closed; decide if `draft` status is needed | Phase 3 |
-| D-08b | Reopening `closed_invalid` & metrics handling | Decide whether `closed_invalid` can be reopened with `ticket.reopen_closed`, and confirm it is tracked separately from normal cycle time | Phase 3 / Phase 7 |
-| D-10 | Reverification when original QA tester is unavailable | QA Head may reassign reverification with mandatory recorded reason | Phase 3 |
-| D-11 | Workflow versioning & in-flight tickets | Pin immutable workflow version on each ticket/instance; manual migration only | Phase 4 |
-| D-12 | Approval completion rules (`any-one-of` / `all-of`) | `any-one-of` completes on first approval; `all-of` requires every approver | Phase 4 |
-| D-13 | SLA escalation & missing approver fallback | Escalate to configured target (never auto-approve); fall back to QA Head / Project Admin if reporting manager or role member is missing | Phase 4 |
-| D-16b | Attachment allowlists & quotas for tickets and releases | Private storage, verified MIME, max 5 files / 20 MB per file on tickets (configurable) | Phase 3 / Phase 6 |
-| D-17 | Rich-text editor & HTML sanitizer package | Tiptap (or equivalent maintained editor) + server-side `symfony/html-sanitizer` allowlist | Phase 3 |
-| D-18 | Default severity/priority levels, SLA durations & display timezone | UTC in DB; e.g., `Asia/Kolkata` display timezone; configurable Critical/High/Medium/Low & P1–P4 | Phase 2 / Phase 7 |
+| D-18 (SLA) | Numerical SLA durations & business calendar | Define per-severity / approval timeout hours when building workflows and analytics | Phase 4 / Phase 7 |
 | D-19 / D-20 | Analytics formulas & 3-month baseline | Document exact numerator/denominator and cohort window rules; establish baseline manually or by import | Phase 7 |
 | D-21 | Export scope & audit | Export only authorized rows/fields; record every CSV/Excel/PDF export in `audit_logs` | Phase 7 |
 | D-22 | Data retention schedule | Define retention durations for audit logs, chat messages, and uploaded files | Before production |
-| D-STATE | `picked` modeling choice | Treat `picked` as an explicit ticket status (matching state diagram in `02_architecture/01_TECHNICAL_ARCHITECTURE.md`) | Phase 3 |
 
 ---
 
@@ -81,3 +83,25 @@ Reconciled stale references across the copied project pack under `docs/` without
 - `05_delivery/02_TEST_STRATEGY_AND_ACCEPTANCE.md`: Aligned Journey F to simple v1 chat (removed mentions/attachments; added re-added member cutoff and project removal checks).
 - `06_ai_agent/01_MASTER_AGENT_INSTRUCTIONS.md`: Aligned stack rules and owner-confirmed constraints (including polling chat, re-add cutoff, `closed_invalid`, archive-only projects, and project removal revocation).
 - `06_ai_agent/03_UI_DESIGN_BRIEF.md`: Aligned item 7 (simple v1 group chat) to remove deferred replies, mentions, reactions, and file previews.
+
+### D-04 & D-05 Confirmation (2026-12-24)
+
+- `DECISIONS.md`: Marked **D-04** (permission union, no explicit deny in v1, server-side enforcement) and **D-05** (project membership required for project-scoped data; Super Admin bypass limited to explicitly enumerated global permissions; every privileged bypass audited; no unrestricted/implicit bypass) as confirmed; removed them from the open decisions table.
+- `01_product/01_PRODUCT_REQUIREMENTS.md`: Reconciled §4 and §5.2 with confirmed D-04 and D-05 rules.
+- `01_product/02_GAP_ANALYSIS_AND_DECISIONS.md`: Marked D-04 and D-05 as confirmed in Table A.
+- `02_architecture/01_TECHNICAL_ARCHITECTURE.md`: Reconciled Identity & Access authorization model with D-04 and D-05.
+- `03_data/01_LOGICAL_DATA_MODEL.md`: Updated integrity rules for D-04 (no deny table/column in v1) and D-05 (enumerated, audited Super Admin bypass).
+- `04_security/01_SECURITY_REQUIREMENTS.md`: Replaced pending D-04/D-05 sentence in §2 with the confirmed authorization rules.
+- `05_delivery/01_IMPLEMENTATION_ROADMAP.md`: Added D-04/D-05 verification bullets to Phase 1 and Phase 2 tests.
+- `06_ai_agent/01_MASTER_AGENT_INSTRUCTIONS.md`: Added D-04 and D-05 under owner-confirmed product constraints.
+
+### Batch Decision Confirmation (2026-12-24)
+
+- `DECISIONS.md`: Confirmed **D-07**, **D-08b**, **D-10**, **D-11**, **D-12**, **D-13**, **D-16b**, **D-17**, **D-18** (defaults & timezone; numerical SLA durations kept open), **D-STATE**, **`D-PHASE1-AUTH`** (Fortify, Livewire, `spatie/laravel-permission`, invite/password/session rules, `app:create-super-admin`), and the **8 explicitly enumerated `D-05` global Super Admin bypass permissions** (`user.manage`, `user.invite`, `role.manage`, `workflow.manage`, `project.create`, `project.archive`, `audit.view`, `project.member.manage`). Kept **D-19**, **D-20**, **D-21**, **D-22** open and **D-HOST**, **D-PUSH**, **D-CHAT-V2**, **D-MFA** deferred.
+- `01_product/01_PRODUCT_REQUIREMENTS.md`: Aligned §5.1 (Phase 1 auth defaults), §5.2 (`D-05` enumerated permissions), §5.3 (defaults/timezone), §5.4 (no `draft`, edit locks, `closed_invalid` reopen, reverification reassignment, attachment quotas), §5.5 (`D-11`/`D-12`/`D-13`), and §5.8 (release attachment limits).
+- `01_product/02_GAP_ANALYSIS_AND_DECISIONS.md`: Marked D-07, D-08b, D-10, D-11, D-12, D-13, D-16b, D-17, D-18 (defaults/timezone) confirmed and added D-05 enumerated list note. Kept D-19–D-22 pending.
+- `02_architecture/01_TECHNICAL_ARCHITECTURE.md`: Aligned stack table (Fortify, Livewire, `spatie/laravel-permission`, Tiptap + `symfony/html-sanitizer`), D-05 enumerated list, removed `draft` status from the state machine diagram (`D-07`), and confirmed `picked` (`D-STATE`).
+- `03_data/01_LOGICAL_DATA_MODEL.md`: Updated `ticket_reverifications` from optional to required (`D-10`), noted `D-07` no-`draft` status and `D-STATE` `picked`, and updated `D-05` enumerated bypass note.
+- `04_security/01_SECURITY_REQUIREMENTS.md`: Updated §1 (Phase 1 auth/password/session/invite defaults), §2 (`D-05` enumerated bypass list), §3 (`symfony/html-sanitizer` + URL scheme rules), §4 (`D-16b` quotas/allowlist/ZIP rule), and §6 (`D-11`/`D-12`/`D-13`).
+- `05_delivery/01_IMPLEMENTATION_ROADMAP.md`: Aligned Phase 1 (Fortify/Livewire/Spatie compatibility check, invite/session/password/`app:create-super-admin` defaults), Phase 2 (`D-18` defaults & timezone, `D-05` enumerated bypass), Phase 3 (`D-STATE`, `D-07`, `D-08b`, `D-10`, `D-16b`, `D-17`), and Phase 4 (`D-11`, `D-12`, `D-13`).
+- `06_ai_agent/01_MASTER_AGENT_INSTRUCTIONS.md`: Updated confirmed stack and product constraints with the 2026-12-24 approved defaults and `D-05` enumerated bypass list.

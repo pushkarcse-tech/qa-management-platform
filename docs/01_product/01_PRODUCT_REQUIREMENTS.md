@@ -36,7 +36,7 @@ Roles are seeded defaults, not hardcoded system identities. Super Admin can crea
 | Developer | Pick/assign tickets, validate, resolve and publish release notes |
 | Project Manager (optional) | Read-only dashboards and reports |
 
-A user may hold multiple roles. The source PRD says effective permissions are the union of all assigned roles. Project-scoped roles may differ between projects.
+A user may hold multiple roles. **Confirmed (D-04):** Effective permissions are the union of permissions granted by all roles assigned to the user, with no explicit deny mechanism in v1; all permissions are checked server-side. Project-scoped roles may differ between projects. **Confirmed (D-05):** Project membership is required to access project-scoped data; Super Admin may bypass project membership only for explicitly enumerated global permissions, and every privileged bypass must be audited (no unrestricted or implicit bypass).
 
 ## 5. Functional scope
 
@@ -46,10 +46,10 @@ A user may hold multiple roles. The source PRD says effective permissions are th
 - Admins invite users by email; public self-registration is disabled.
 - Email and password authentication. Mandatory 2FA/MFA is not required.
 - Admins can deactivate users and assign roles.
-- Multiple roles per user; union of permissions.
+- Multiple roles per user; union of permissions (no explicit deny in v1; confirmed D-04).
 - Session timeout and login audit log.
 
-[RECOMMENDATION] Add email verification, session revocation on deactivation, a secure password policy, recovery-token expiry and login throttling. Do not require MFA/2FA for login. Never implement authentication manually if a maintained Laravel starter kit can provide it.
+[RECOMMENDATION] Add session revocation on deactivation, recovery-token expiry and login throttling. **Confirmed (2026-12-24, `D-PHASE1-AUTH`):** Use Laravel Fortify (public registration disabled, no mandatory 2FA/MFA), admin-managed email invitations with 72-hour single-use hashed tokens, mark email verified on invitation acceptance, minimum 12-character passwords, 120-minute idle session timeout, and interactive `app:create-super-admin` command for initial setup.
 
 ### 5.2 Dynamic RBAC and button-level permissions [SOURCE]
 - Create, edit, clone and delete roles in UI.
@@ -57,7 +57,7 @@ A user may hold multiple roles. The source PRD says effective permissions are th
 - Permission matrix: permission rows grouped by module; role columns; checkboxes.
 - UI must not render controls the user cannot use.
 - Every server endpoint/action independently enforces permission; unauthorized requests return 403.
-- Permissions can be project-scoped.
+- Permissions can be project-scoped; project membership is required for project-scoped data, and Super Admin may bypass only for these explicitly enumerated global permissions: `user.manage`, `user.invite`, `role.manage`, `workflow.manage`, `project.create`, `project.archive`, `audit.view`, `project.member.manage` (every bypass audited; `project.member.manage` does NOT grant access to tickets, attachments, releases, or chat history; confirmed D-05).
 - Audit role/permission changes.
 
 Initial permission keys from source:
@@ -70,7 +70,7 @@ Additional keys to define in the permission catalogue include user management, p
 - Project members include QA and developers with project-level role.
 - Developers can view all tickets in their assigned projects. Ticket actions such as edit, assign, resolve and validate remain controlled by separate permissions.
 - Project-wise ticket number, e.g. `PRJ-101`.
-- Project-configurable severity, priority, modules/components and environments.
+- Project-configurable severity (default: Critical, High, Medium, Low), priority (default: P1 Urgent, P2 High, P3 Normal, P4 Low), modules/components and environments. Store timestamps in UTC; default display timezone `Asia/Kolkata` (confirmed D-18; numerical SLA durations deferred).
 
 [RECOMMENDATION] Project code must be unique and immutable once tickets exist, or changes must preserve historical ticket identifiers. Use a transaction-safe counter per project; never calculate the next number with `MAX(ticket_no)+1`.
 
@@ -81,26 +81,26 @@ Required fields:
 - Project and module.
 - Title, max 200 characters.
 - Rich-text description containing steps to reproduce, expected result and actual result.
-- Up to 5 attachments; default max 20 MB per file, configurable; strict allowlist.
+- Up to 5 attachments; max 20 MB per file (configurable); private storage, random filenames, server-side MIME verification, strict allowlist/blocklist; ZIP download-only (confirmed D-16b; malware scanning deferred to production planning).
 - Configurable severity and priority.
 - Optional environment/build version.
 - Raised-by and raised-at set automatically.
 - One primary developer owner at a time (confirmed; optional watchers/collaborators remain separate).
-- Status controlled by workflow.
+- Status controlled by workflow (**no `draft` status in v1**, confirmed D-07; **`picked` is an explicit ticket status**, confirmed D-STATE).
 
 Default lifecycle:
-1. QA raises ticket. If configured, it enters Pending Approval before becoming visible/available to developers.
-2. Eligible developer picks/self-assigns the ticket. One primary owner at a time.
+1. QA raises ticket. If configured, it enters Pending Approval before becoming visible/available to developers. (Authorized edits allowed while `open` or `pending_approval`; core reproduction fields locked once development starts — confirmed D-07.)
+2. Eligible developer picks/self-assigns the ticket (`picked`). One primary owner at a time.
 3. Developer may reassign; reason optional or mandatory by configuration; full assignment history stored.
 4. Developer marks Valid or Invalid.
    - Invalid requires a mandatory reason/comment. Notify ticket raiser and QA Head in-app and email.
    - QA Head accepts invalid (moving ticket to separate terminal status `closed_invalid`) or sends it back to developer.
    - Valid moves to In Progress.
 5. Developer resolves with resolution note, optional attachments and fix build version.
-6. Original QA tester reverifies.
+6. Original QA tester reverifies (QA Head may reassign reverification to another active QA member in the same project with a mandatory reason and audit history — confirmed D-10).
    - Pass: Closed.
    - Fail: Reopened, same developer notified, QA comment/evidence recorded, reopen count incremented.
-7. Closed ticket cannot be edited; special `ticket.reopen_closed` permission can reopen it.
+7. Resolved and closed tickets (`closed` / `closed_invalid`) are read-only except through explicitly authorized workflows; reopening `closed` or `closed_invalid` requires `ticket.reopen_closed` and a mandatory reason (invalid tickets tracked separately from normal cycle-time metrics — confirmed D-08b).
 
 Other ticket capabilities:
 - Workflow engine blocks invalid transitions.
@@ -113,14 +113,14 @@ Other ticket capabilities:
 
 ### 5.5 Configurable approval hierarchy [SOURCE]
 - Configure globally or per project.
-- Ordered steps, step name, approver selector (role, specific user or raiser's reporting manager), and mode (sequential, any-one-of, all-of).
+- Ordered steps, step name, approver selector (role, specific user or raiser's reporting manager), and mode (sequential, any-one-of, all-of). Confirmed (D-12): `any-one-of` completes on first approval; `all-of` requires every assigned approver; reject/send-back stops the step with a mandatory comment; guarded by DB transactions and row locking.
 - Trigger approval after ticket creation, invalid mark, resolve/before close, or other configured ticket events.
 - Conditional rules based on severity, project or module.
 - Approver actions: Approve, Reject (mandatory comment), Send back.
 - Rejection returns ticket to previous or configured fallback state.
-- SLA reminder/escalation after N hours.
+- SLA reminder/escalation after N hours; **never auto-approve on timeout**, and missing/inactive approvers trigger an explicit fallback and audit record (confirmed D-13).
 - Delegation for approvers on leave.
-- Version configurations; in-flight tickets retain the workflow version they started with.
+- Version configurations; pin immutable workflow versions to approval instances so edits affect future instances only (confirmed D-11).
 
 ### 5.6 Discussion groups/chat [SOURCE]
 - Project-linked groups created by QA Head or users with `group.create`.
@@ -153,7 +153,7 @@ Channels: in-app, email, optional browser push. User preferences supported. Emai
 
 ### 5.8 Developer release notes [SOURCE]
 - Developer creates New Implementation/Release entry for project.
-- Fields: title, version/build, project, modules, release date, rich-text change log, rich-text test guide (what to test, steps, test data, expected results, known limitations), optional attachments and linked tickets.
+- Fields: title, version/build, project, modules, release date, rich-text change log, rich-text test guide (what to test, steps, test data, expected results, known limitations), optional attachments (max 10 files, 25 MB each, confirmed D-16b) and linked tickets.
 - Draft then Published.
 - Publishing notifies QA team.
 - Edit history retained, including edits after publication.

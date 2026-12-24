@@ -39,8 +39,8 @@ This is a logical model, not a ready-to-run SQL migration. Confirm the decision 
 - `ticket_watchers`: ticket_id, user_id, created_at.
 - `ticket_mentions`: source_type, source_id, mentioned_user_id, created_at (ticket comments only in v1; must belong to the ticket's project).
 - `saved_ticket_filters`: id, user_id, project_id nullable, name, filter_json, is_default, timestamps.
-- `ticket_reverifications`: optional dedicated record for QA pass/fail, evidence, and original/reassigned tester (`ticket_validations` covers developer valid/invalid decisions).
-- Ticket `status` includes a separate `closed_invalid` terminal outcome distinct from normal `closed` (confirmed).
+- `ticket_reverifications`: dedicated record for QA pass/fail, evidence, mandatory reassignment reason, and original/reassigned tester (`ticket_validations` covers developer valid/invalid decisions; required per confirmed D-10).
+- Ticket `status` has **no `draft` status in v1** (confirmed D-07), treats **`picked` as an explicit status** (confirmed D-STATE), and includes a separate `closed_invalid` terminal outcome distinct from normal `closed` (confirmed D-08; reopening requires `ticket.reopen_closed` + mandatory reason per D-08b).
 - `ticket_sequences` must not be implemented using MAX(ticket_no)+1.
 
 ### Workflow and approvals
@@ -124,7 +124,8 @@ erDiagram
 - Project module/severity/priority must belong to the same project as the ticket.
 - A linked release must belong to the same project.
 - A chat ticket reference must belong to the group's project.
-- A user can act on a project resource only if membership/explicit global privilege permits it.
+- A user can act on a project resource only if active project membership permits it, or via one of the 8 explicitly enumerated global `Super Admin` permissions (`user.manage`, `user.invite`, `role.manage`, `workflow.manage`, `project.create`, `project.archive`, `audit.view`, `project.member.manage`) whose bypass is recorded in `audit_logs` (confirmed D-05; `project.member.manage` does NOT grant access to tickets, attachments, releases, or private chat history; no unrestricted/implicit bypass).
+- Effective permissions are the union of permissions granted by all assigned roles; do not add explicit-deny tables/columns in v1 (confirmed D-04).
 - Workflow version used by an active approval instance cannot be modified.
 - A closed ticket cannot be changed except through an explicitly authorized reopen command.
 - Audit and status-history records cannot be edited/deleted through normal application actions.

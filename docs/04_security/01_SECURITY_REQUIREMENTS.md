@@ -3,14 +3,15 @@
 Security is a system property, not a prompt or a checklist that can be assumed complete. All requirements below must be implemented and tested.
 
 ## 1. Identity and sessions
-- Use maintained Laravel authentication starter kit/Fortify functionality; do not hand-roll password authentication.
-- Hash passwords with Laravel's configured secure hasher.
-- Require verified email for access if owner approves.
+- Use Laravel Fortify for authentication (public registration disabled; no mandatory 2FA/MFA); do not hand-roll password authentication (confirmed `D-PHASE1-AUTH`).
+- Admin-managed email invitations use **72-hour, single-use, hashed tokens**; mark email verified upon invitation acceptance.
+- Minimum **12-character passwords**; hash passwords with Laravel's configured secure hasher.
+- Initial Super Admin provisioned via interactive **`app:create-super-admin`** command (never hardcoded credentials).
 - Rate-limit login, password reset and sensitive actions.
 - Regenerate session ID after authentication and privilege changes.
 - Invalidate sessions on logout, account deactivation and password reset as appropriate.
 - Use secure, HttpOnly, SameSite cookies; Secure flag in HTTPS production.
-- Configure idle and absolute session timeout.
+- **120-minute idle session timeout** confirmed (`D-PHASE1-AUTH`); absolute session timeout may be added if needed.
 - Mandatory MFA/2FA is not part of the approved v1 requirements. Keep login email/password-based; do not force an MFA enrollment or challenge.
 - Avoid user enumeration in login/reset responses.
 
@@ -22,7 +23,8 @@ Security is a system property, not a prompt or a checklist that can be assumed c
 - Use Laravel Policies/Gates and permission middleware.
 - Ensure resource IDs cannot bypass scope (IDOR).
 - Test direct HTTP requests and Livewire actions, not only visible buttons.
-- Project role precedence and multi-role union semantics must be documented.
+- **Confirmed D-04 (Permission union):** Effective permissions are the union of permissions granted by all roles assigned to a user. Do not add an explicit deny mechanism in v1. All permissions must still be checked server-side.
+- **Confirmed D-05 (Global permission override):** Project membership is required to access project-scoped data. Super Admin may bypass project membership **only** for these explicitly enumerated global permissions: `user.manage`, `user.invite`, `role.manage`, `workflow.manage`, `project.create`, `project.archive`, `audit.view`, `project.member.manage` — never via an unrestricted or implicit bypass (such as a blanket `Gate::before` returning `true`). `project.member.manage` must **not** automatically grant access to project tickets, attachments, releases, or private chat history. Every privileged bypass must be permission-specific and recorded in `audit_logs`.
 - Deactivation immediately revokes access.
 - Log role, permission, project membership and workflow configuration changes.
 
@@ -30,7 +32,7 @@ Security is a system property, not a prompt or a checklist that can be assumed c
 - Validate every request server-side with Form Requests or equivalent.
 - Use Eloquent/query builder parameter binding; never concatenate user input into SQL.
 - Escape output by default.
-- Rich text must be sanitized with a maintained allowlist sanitizer; disallow scripts, event handlers, dangerous URLs and arbitrary embeds.
+- Rich text must be sanitized server-side using **`symfony/html-sanitizer`** with a strict allowlist (confirmed D-17); validate URL schemes (`http`/`https`/`mailto`) and disallow scripts, event handlers, dangerous URLs and arbitrary embeds.
 - Validate URL schemes for links.
 - Protect against mass assignment using explicit fillable/guarded strategy and DTO/request allowlists.
 - Add CSRF protection to state-changing browser requests.
@@ -38,12 +40,12 @@ Security is a system property, not a prompt or a checklist that can be assumed c
 
 ## 4. Uploads
 - Private storage only.
-- Allowlist extensions per upload context.
+- Allowlist extensions per upload context (confirmed D-16b): **Tickets** max 5 files / 20 MB each (`png`, `jpg`, `jpeg`, `webp`, `gif`, `pdf`, `txt`, `log`, `csv`, `json`, `mp4`, `zip`); **Releases** max 10 files / 25 MB each (same allowlist + non-macro `.docx`/`.xlsx`/`.pptx`). Block executables, scripts, `.html`, `.svg`, `.php`, `.sh`, `.exe`, and Office macros.
 - Verify actual MIME from file bytes; do not trust filename or browser MIME.
-- Enforce per-file, per-ticket, per-message and per-user quotas.
+- Enforce per-file, per-ticket, per-release and per-user quotas (chat attachments deferred from v1).
 - Generate random storage names.
-- Reject executable/script formats and unsafe archives.
-- Consider malware scanning (e.g., ClamAV) before files become downloadable.
+- Reject executable/script formats and unsafe archives; **ZIP files are download-only and never extracted**.
+- Malware scanning (e.g., ClamAV) deferred until production planning (`D-16b` / `D-HOST`).
 - Authorize every file preview/download/delete.
 - Do not render uploaded HTML/SVG or other active content inline.
 - Protect image/video/PDF previews with safe content disposition and content security controls.
@@ -64,8 +66,9 @@ Security is a system property, not a prompt or a checklist that can be assumed c
 - Require mandatory reason/comment/evidence.
 - Prevent replay/double-submit and duplicate approval actions.
 - Approval delegation must be explicit, time-bounded if appropriate, auditable and permission-checked.
-- SLA escalation never auto-approves unless explicitly designed and approved.
-- Workflow versions are immutable once used by in-flight tickets.
+- SLA escalation never auto-approves; missing or inactive approvers trigger an explicit fallback and audit record (confirmed D-13).
+- Workflow versions are immutable once published and pinned to approval instances; edits affect future instances only (confirmed D-11).
+- Approval completion (`any-one-of` / `all-of`) executes in DB transactions with row locks; rejection/send-back stops the step with a mandatory comment (confirmed D-12).
 
 ## 7. Secrets and deployment
 - Never commit `.env` or secrets.
