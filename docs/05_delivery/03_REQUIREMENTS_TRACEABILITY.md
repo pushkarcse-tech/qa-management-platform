@@ -5,8 +5,8 @@
 | 1–3 | Vision, goals, non-goals | 01_product/01_PRODUCT_REQUIREMENTS.md | Product scope review |
 | 4 | Default roles | Product requirements; RBAC design | Role seed tests |
 | 5.1 | Authentication/users | Security requirements; roadmap | Auth feature tests |
-| 5.2 | Dynamic RBAC | Architecture; security | Permission matrix + 403 tests |
-| 5.3 | Projects | Data model; roadmap | Project isolation tests |
+| 5.2 | Dynamic RBAC | Architecture; security | Phase 1–2 implemented: `PermissionIsolationTest`, `ProjectMembershipAndMatrixTest` |
+| 5.3 | Projects | Data model; roadmap | Phase 2 implemented: `ProjectManagementTest`, `ProjectMembershipAndMatrixTest` |
 | 5.4 | Chat | Architecture; security | Channel/membership tests |
 | 5.5 | Tickets | Architecture; data model | Lifecycle journey tests |
 | 5.6 | Approval hierarchy | Architecture; gap analysis | Workflow mode/version tests |

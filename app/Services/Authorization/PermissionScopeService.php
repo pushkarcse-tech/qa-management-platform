@@ -4,6 +4,7 @@ namespace App\Services\Authorization;
 
 use App\Enums\GlobalBypassPermission;
 use App\Enums\PermissionKey;
+use App\Models\Project;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Support\Permission\ProjectScopeResolver;
@@ -88,6 +89,21 @@ final class PermissionScopeService
             fn (): bool => $user->checkPermissionTo($permissionName),
             $user,
         );
+    }
+
+    /**
+     * Defense-in-depth project authorization check requiring:
+     * 1. Active user account
+     * 2. Active `project_members` row on the project (D-26)
+     * 3. Matching permission granted inside that exact project scope (D-04)
+     */
+    public function hasActiveProjectPermission(User $user, Project $project, PermissionKey|string $permission): bool
+    {
+        if (! $project->hasActiveMember($user)) {
+            return false;
+        }
+
+        return $this->hasProjectPermission($user, (int) $project->getKey(), $permission);
     }
 
     public function hasRoleInGlobalScope(User $user, string $roleName): bool

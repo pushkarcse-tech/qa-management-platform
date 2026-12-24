@@ -89,4 +89,73 @@ enum PermissionKey: string
     {
         return in_array($permission, self::globalOnly(), true);
     }
+
+    /**
+     * Group permissions by functional module for the Phase 2 permission matrix UI.
+     *
+     * @return array<string, list<self>>
+     */
+    public static function grouped(): array
+    {
+        return [
+            'Users & Identity (Global)' => [
+                self::USER_VIEW,
+                self::USER_INVITE,
+                self::USER_MANAGE,
+                self::USER_DEACTIVATE,
+                self::ROLE_MANAGE,
+                self::SETTINGS_MANAGE,
+                self::AUDIT_VIEW,
+            ],
+            'Projects & Workflows (Global)' => [
+                self::PROJECT_CREATE,
+                self::PROJECT_ARCHIVE,
+                self::PROJECT_MEMBER_MANAGE,
+                self::WORKFLOW_MANAGE,
+            ],
+            'Projects (Scoped)' => [
+                self::PROJECT_VIEW,
+                self::PROJECT_UPDATE,
+            ],
+            'Tickets (Scoped)' => [
+                self::TICKET_VIEW,
+                self::TICKET_CREATE,
+                self::TICKET_UPDATE,
+                self::TICKET_PICK,
+                self::TICKET_ASSIGN,
+                self::TICKET_MARK_VALID,
+                self::TICKET_MARK_INVALID,
+                self::TICKET_RESOLVE,
+                self::TICKET_REVERIFY,
+                self::TICKET_REASSIGN_REVERIFICATION,
+                self::TICKET_REOPEN,
+                self::TICKET_REOPEN_CLOSED,
+                self::TICKET_CLOSE,
+                self::TICKET_COMMENT,
+                self::TICKET_ATTACHMENT_UPLOAD,
+                self::TICKET_ATTACHMENT_DOWNLOAD,
+            ],
+            'Approvals (Scoped)' => [
+                self::APPROVAL_ACT,
+                self::APPROVAL_DELEGATE,
+            ],
+            'Discussions (Scoped)' => [
+                self::GROUP_VIEW,
+                self::GROUP_CREATE,
+                self::GROUP_ADD_MEMBER,
+                self::GROUP_REMOVE_MEMBER,
+                self::GROUP_MESSAGE,
+            ],
+            'Releases (Scoped)' => [
+                self::RELEASE_VIEW,
+                self::RELEASE_CREATE,
+                self::RELEASE_EDIT,
+                self::RELEASE_PUBLISH,
+            ],
+            'Dashboards & Reports (Scoped)' => [
+                self::DASHBOARD_VIEW,
+                self::DASHBOARD_EXPORT,
+            ],
+        ];
+    }
 }

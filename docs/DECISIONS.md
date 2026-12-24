@@ -3,7 +3,7 @@
 **Project:** QA Bug Ticketing & Collaboration System  
 **Repository path:** `~/Downloads/qa-bug-collaboration`  
 **Last updated:** 2026-12-24  
-**Phase:** Phase 1 implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 2)
+**Phase:** Phase 2 implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 3)
 
 This file is the single source of truth for owner-confirmed decisions, deferred items, and decisions still awaiting approval before later phases.
 
@@ -111,4 +111,10 @@ Reconciled stale references across the copied project pack under `docs/` without
 - Installed on PHP 8.4 / Laravel `13.49.0`: `laravel/fortify v1.45.0`, `livewire/livewire v4.4.13`, `spatie/laravel-permission 8.6.6` (0 updates, 0 removals, 0 security advisories).
 - Enabled Spatie `teams => true` with `team_foreign_key => 'project_id'`, `App\Support\Permission\ProjectScopeResolver` (`GLOBAL_SCOPE_ID = 0` sentinel to avoid NULL primary keys in MySQL 8), and `App\Services\Authorization\PermissionScopeService` enforcing `D-04` and the exact 8-permission `D-05` bypass allowlist (`App\Enums\GlobalBypassPermission`).
 - Updated `config/queue.php` (`database.after_commit => true`), `AGENTS.md`, `CLAUDE.md`, `README.md`, and `06_ai_agent/01_MASTER_AGENT_INSTRUCTIONS.md`.
+- `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` remain open; `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` remain deferred.
+
+### Phase 2 & UI Redesign Implementation Note (2026-12-24)
+
+- **Milestone 1 (`09294ae`):** Light-theme enterprise SaaS design system (`resources/css/app.css`, 11 reusable Blade UI components under `resources/views/components/ui/`), responsive sidebar/header shell, and full redesign of auth, dashboard, account, user management, roles, and audit log screens.
+- **Milestone 2 (Phase 2):** Implemented `projects`, `project_members`, `project_modules`, `project_severities`, `project_priorities`, `project_environments` (`InnoDB`, `utf8mb4_unicode_ci`, `RESTRICT` FKs), archive-only `Project` model (`D-25`), D-18 default seeding, scoped project CRUD/taxonomy/membership actions, `ProjectPolicy`, `PermissionScopeService::hasActiveProjectPermission()`, and interactive D-05-guarded Permission Matrix UI (`/admin/roles`).
 - `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` remain open; `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` remain deferred.

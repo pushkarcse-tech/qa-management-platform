@@ -109,6 +109,6 @@ Build a distinct, coherent product UI rather than a generic AI dashboard. Define
 - Do not commit secrets, user data, generated private uploads or local database dumps.
 
 ## Current phase status
-Phase 0 (decisions, docs reconciliation, Laravel 13 scaffold) and **Phase 1 (Foundation & Identity)** are complete on `feature/phase-1-foundation-identity` (Fortify auth, Livewire v4.4, Spatie Permission v8.6 with `ProjectScopeResolver` / `PermissionScopeService`, 72h single-use hashed email invitations, `app:create-super-admin`, active/deactivated session revocation, append-only `audit_logs`, and automated tests).
+Phase 0 (decisions, docs reconciliation, Laravel 13 scaffold), **Phase 1 (Foundation & Identity)**, **UI/UX Redesign (Milestone 1)**, and **Phase 2 (Projects & Scoped Access)** are complete on `feature/phase-1-foundation-identity`.
 
-Do **not** begin Phase 2 (Projects & Scoped Access) without explicit owner approval. Keep `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` open, and keep `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` deferred.
+Do **not** begin Phase 3 (Ticket Core) without explicit owner approval. Keep `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` open, and keep `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` deferred.

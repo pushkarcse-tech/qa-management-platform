@@ -4,9 +4,11 @@ namespace App\Providers;
 
 use App\Listeners\AuthAuditSubscriber;
 use App\Models\AuditLog;
+use App\Models\Project;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Policies\AuditLogPolicy;
+use App\Policies\ProjectPolicy;
 use App\Policies\UserInvitationPolicy;
 use App\Policies\UserPolicy;
 use Illuminate\Support\Facades\Event;
@@ -35,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(UserInvitation::class, UserInvitationPolicy::class);
         Gate::policy(AuditLog::class, AuditLogPolicy::class);
+        Gate::policy(Project::class, ProjectPolicy::class);
 
         Event::subscribe(AuthAuditSubscriber::class);
     }

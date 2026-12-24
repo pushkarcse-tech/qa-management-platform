@@ -4,7 +4,7 @@ Internal web application for QA teams, developers, project managers, and adminis
 
 ## Status
 
-**Current phase:** Phase 1 — Foundation & Identity implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 2).
+**Current phase:** Phase 2 — Projects & Scoped Access + UI/UX Redesign implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 3).
 
 Implemented in Phase 1:
 - **Laravel Fortify** (`v1.45.0`) email/password login, password reset, profile/password update, login throttling, session invalidation (120-min idle timeout, 12-char min password, **no public registration**, **no mandatory 2FA**).
@@ -13,8 +13,9 @@ Implemented in Phase 1:
 - **Admin email invitations** (`72h`, single-use, SHA-256 hashed tokens, email verified on acceptance).
 - **Account lifecycle** (active/deactivated, immediate mid-session revocation) and append-only **`audit_logs`** with secret redaction and request correlation IDs.
 - **Interactive bootstrap command:** `php artisan app:create-super-admin`.
+- **Phase 2 — Projects & Scoped Access:** Archive-only projects (`D-25`), D-18 default severities/priorities/environments (`Asia/Kolkata` display, UTC storage), `project_members` lifecycle (`D-26` immediate role & access revocation), strict `D-05` separation (`project.member.manage` grants membership screen only, never project overview/content), and interactive D-05-guarded Permission Matrix UI (`/admin/roles`).
 
-Later-phase modules (projects, tickets, workflows, chat, releases, analytics) have **not** been implemented yet.
+Later-phase modules (tickets, workflows, chat, releases, analytics) have **not** been implemented yet.
 
 ## Confirmed Stack
 

@@ -51,4 +51,14 @@ class User extends Authenticatable
     {
         return $this->hasMany(UserInvitation::class, 'invited_by');
     }
+
+    public function projectMemberships(): HasMany
+    {
+        return $this->hasMany(ProjectMember::class);
+    }
+
+    public function activeProjectMemberships(): HasMany
+    {
+        return $this->hasMany(ProjectMember::class)->where('status', ProjectMember::STATUS_ACTIVE);
+    }
 }

@@ -1,4 +1,12 @@
 <div class="space-y-6">
+    @if ($feedbackMessage)
+        <x-ui.alert variant="success">{{ $feedbackMessage }}</x-ui.alert>
+    @endif
+
+    @if ($errorMessage)
+        <x-ui.alert variant="error">{{ $errorMessage }}</x-ui.alert>
+    @endif
+
     <x-ui.card>
         <x-slot:header>
             <div class="flex items-center gap-2">
@@ -19,69 +27,90 @@
         </div>
     </x-ui.card>
 
-    <div class="space-y-3">
-        <div>
-            <h3 class="text-sm font-semibold text-slate-900">Global Administrative Roles</h3>
-            <p class="text-xs text-slate-500">Stored under scope ID <code class="font-mono">0</code>. Separate from project membership.</p>
-        </div>
+    {{-- Interactive Permission Matrix --}}
+    <x-ui.card :padded="false">
+        <x-slot:header>
+            <h3 class="text-sm font-semibold text-slate-900">Role &amp; Permission Matrix</h3>
+            <p class="text-xs text-slate-500">
+                Global roles accept global-only permissions; project-template roles accept scoped permissions only (D-05 enforced server-side).
+                All changes are audited.
+            </p>
+        </x-slot:header>
 
-        <div class="grid gap-4">
-            @forelse ($globalRoles as $role)
-                <x-ui.card>
-                    <x-slot:header>
-                        <div class="flex items-center gap-2.5">
-                            <h4 class="text-sm font-semibold text-slate-900">{{ $role->name }}</h4>
-                            <x-ui.badge variant="primary">Global</x-ui.badge>
-                        </div>
-                    </x-slot:header>
-                    <x-slot:actions>
-                        <span class="text-xs tabular-nums text-slate-500">{{ $role->permissions->count() }} permissions</span>
-                    </x-slot:actions>
-
-                    <div class="flex flex-wrap gap-1.5">
-                        @foreach ($role->permissions->sortBy('name') as $permission)
-                            <x-ui.badge variant="neutral" mono>{{ $permission->name }}</x-ui.badge>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-line text-left text-xs">
+                <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+                    <tr>
+                        <th class="sticky left-0 z-10 bg-slate-50 px-5 py-3">Permission</th>
+                        @foreach ($globalRoles as $role)
+                            <th class="px-4 py-3 text-center">
+                                <div>{{ $role->name }}</div>
+                                <x-ui.badge variant="primary" class="mt-1">Global</x-ui.badge>
+                            </th>
                         @endforeach
-                    </div>
-                </x-ui.card>
-            @empty
-                <x-ui.card>
-                    <x-ui.empty-state title="No global roles seeded" description="Run the role and permission seeder to initialize defaults." />
-                </x-ui.card>
-            @endforelse
-        </div>
-    </div>
-
-    <div class="space-y-3">
-        <div>
-            <h3 class="text-sm font-semibold text-slate-900">Project-Template Roles</h3>
-            <p class="text-xs text-slate-500">Reusable templates assignable strictly within a project scope. Cannot be assigned globally.</p>
-        </div>
-
-        <div class="grid gap-4 md:grid-cols-2">
-            @forelse ($projectTemplateRoles as $role)
-                <x-ui.card>
-                    <x-slot:header>
-                        <div class="flex items-center gap-2.5">
-                            <h4 class="text-sm font-semibold text-slate-900">{{ $role->name }}</h4>
-                            <x-ui.badge variant="info">Project Template</x-ui.badge>
-                        </div>
-                    </x-slot:header>
-                    <x-slot:actions>
-                        <span class="text-xs tabular-nums text-slate-500">{{ $role->permissions->count() }} permissions</span>
-                    </x-slot:actions>
-
-                    <div class="flex flex-wrap gap-1.5">
-                        @foreach ($role->permissions->sortBy('name') as $permission)
-                            <x-ui.badge variant="neutral" mono>{{ $permission->name }}</x-ui.badge>
+                        @foreach ($projectTemplateRoles as $role)
+                            <th class="px-4 py-3 text-center">
+                                <div>{{ $role->name }}</div>
+                                <x-ui.badge variant="info" class="mt-1">Project</x-ui.badge>
+                            </th>
                         @endforeach
-                    </div>
-                </x-ui.card>
-            @empty
-                <x-ui.card class="md:col-span-2">
-                    <x-ui.empty-state title="No project role templates seeded" description="Run the role and permission seeder to initialize defaults." />
-                </x-ui.card>
-            @endforelse
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-line bg-white">
+                    @foreach ($permissionGroups as $groupName => $permissions)
+                        <tr class="bg-slate-50/70">
+                            <td colspan="{{ 1 + $globalRoles->count() + $projectTemplateRoles->count() }}" class="px-5 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                                {{ $groupName }}
+                            </td>
+                        </tr>
+                        @foreach ($permissions as $permission)
+                            @php($isGlobalPerm = \App\Enums\PermissionKey::isGlobalOnly($permission->value))
+                            <tr class="hover:bg-slate-50/50">
+                                <td class="sticky left-0 bg-white px-5 py-2 font-mono text-xs text-slate-800">
+                                    {{ $permission->value }}
+                                    @if (\App\Enums\GlobalBypassPermission::allows($permission->value))
+                                        <span class="ml-1.5 rounded bg-amber-50 px-1 py-0.5 font-sans text-[10px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200">D-05</span>
+                                    @endif
+                                </td>
+
+                                @foreach ($globalRoles as $role)
+                                    @php($checked = in_array($permission->value, $matrix[$role->id] ?? [], true))
+                                    <td class="px-4 py-2 text-center">
+                                        @if ($isGlobalPerm)
+                                            <input
+                                                type="checkbox"
+                                                @checked($checked)
+                                                wire:click="togglePermission({{ $role->id }}, '{{ $permission->value }}')"
+                                                aria-label="{{ $role->name }} — {{ $permission->value }}"
+                                                class="h-4 w-4 cursor-pointer rounded border-line-strong text-brand-600 focus:ring-brand-500"
+                                            >
+                                        @else
+                                            <span class="text-slate-300" title="Global roles cannot hold project content permissions (D-05)">—</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+
+                                @foreach ($projectTemplateRoles as $role)
+                                    @php($checked = in_array($permission->value, $matrix[$role->id] ?? [], true))
+                                    <td class="px-4 py-2 text-center">
+                                        @if (! $isGlobalPerm)
+                                            <input
+                                                type="checkbox"
+                                                @checked($checked)
+                                                wire:click="togglePermission({{ $role->id }}, '{{ $permission->value }}')"
+                                                aria-label="{{ $role->name }} — {{ $permission->value }}"
+                                                class="h-4 w-4 cursor-pointer rounded border-line-strong text-brand-600 focus:ring-brand-500"
+                                            >
+                                        @else
+                                            <span class="text-slate-300" title="Project templates cannot hold global administrative permissions (D-05)">—</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-    </div>
+    </x-ui.card>
 </div>

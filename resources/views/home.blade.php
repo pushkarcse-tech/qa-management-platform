@@ -6,9 +6,9 @@
 
     <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <x-ui.stat
-            label="Email verification"
-            :value="$user->email_verified_at ? 'Verified' : 'Unverified'"
-            :meta="$user->email"
+            label="My active projects"
+            :value="$memberProjectsCount"
+            meta="Projects with active membership"
         />
         <x-ui.stat
             label="Global roles"

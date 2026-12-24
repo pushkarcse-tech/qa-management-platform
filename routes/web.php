@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Models\AuditLog;
+use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Authorization\PermissionScopeService;
@@ -41,11 +43,50 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             'canViewAudit' => $canViewAudit,
             'activeUsersCount' => $canViewUsers ? User::query()->where('is_active', true)->count() : null,
             'pendingInvitationsCount' => $canViewUsers ? UserInvitation::query()->pending()->count() : null,
+            'memberProjectsCount' => Project::query()
+                ->active()
+                ->whereHas('members', fn ($q) => $q->where('user_id', $user->getKey())->where('status', ProjectMember::STATUS_ACTIVE))
+                ->count(),
             'recentAuditLogs' => $canViewAudit
                 ? AuditLog::query()->with('actor')->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get()
                 : collect(),
         ]);
     })->name('home');
+
+    Route::prefix('projects')->name('projects.')->group(function (): void {
+        Route::view('/', 'projects.index')
+            ->can('viewAny', Project::class)
+            ->name('index');
+
+        Route::view('/create', 'projects.create')
+            ->middleware('global.permission:project.create')
+            ->name('create');
+
+        Route::get('/{project}', function (Project $project, PermissionScopeService $scopeService) {
+            /** @var User $user */
+            $user = Auth::user();
+            $project->load(['modules', 'severities', 'priorities', 'environments']);
+
+            return view('projects.show', [
+                'project' => $project,
+                'memberCount' => $project->activeMembers()->count(),
+                'myRoles' => $scopeService->projectRolesFor($user, (int) $project->getKey()),
+                'canUpdate' => $user->can('update', $project),
+                'canManageMembers' => $user->can('manageMembers', $project),
+                'canArchive' => $user->can('archive', $project),
+            ]);
+        })->whereNumber('project')->can('view', 'project')->name('show');
+
+        Route::get('/{project}/settings', fn (Project $project) => view('projects.settings', ['project' => $project]))
+            ->whereNumber('project')
+            ->can('update', 'project')
+            ->name('settings');
+
+        Route::get('/{project}/members', fn (Project $project) => view('projects.members', ['project' => $project]))
+            ->whereNumber('project')
+            ->can('manageMembers', 'project')
+            ->name('members');
+    });
 
     Route::view('/account/profile', 'account.profile')->name('account.profile');
 
