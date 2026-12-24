@@ -229,4 +229,4 @@ For full design specifications and decision records, start with:
 
 ## License
 
-No open-source license file has been added yet. Please choose a license (for example MIT, Apache-2.0, or All Rights Reserved) before public distribution.
+Licensed under the [MIT License](LICENSE). Replace `[COPYRIGHT HOLDER]` in `LICENSE` with your preferred legal name before or after publishing.
