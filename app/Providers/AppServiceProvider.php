@@ -2,23 +2,40 @@
 
 namespace App\Providers;
 
+use App\Listeners\AuthAuditSubscriber;
+use App\Models\AuditLog;
+use App\Models\User;
+use App\Models\UserInvitation;
+use App\Policies\AuditLogPolicy;
+use App\Policies\UserInvitationPolicy;
+use App\Policies\UserPolicy;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        // Confirmed D-PHASE1-AUTH password baseline: minimum 12 characters.
+        Password::defaults(static function (): Password {
+            return Password::min(12)
+                ->letters()
+                ->mixedCase()
+                ->numbers();
+        });
+
+        // Explicit policies — NO unrestricted Gate::before bypass (confirmed D-05).
+        Gate::policy(User::class, UserPolicy::class);
+        Gate::policy(UserInvitation::class, UserInvitationPolicy::class);
+        Gate::policy(AuditLog::class, AuditLogPolicy::class);
+
+        Event::subscribe(AuthAuditSubscriber::class);
     }
 }

@@ -4,37 +4,57 @@ Internal web application for QA teams, developers, project managers, and adminis
 
 ## Status
 
-**Current phase:** Phase 0 — Laravel 13 foundation scaffolded, Herd site linked on PHP 8.4, frontend assets built, and default tests passing. Final MySQL migration verification is waiting for the local `DB_PASSWORD` to be entered in `.env`.
+**Current phase:** Phase 1 — Foundation & Identity implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 2).
 
-No business modules (tickets, workflows, chat, releases, analytics) have been implemented yet.
+Implemented in Phase 1:
+- **Laravel Fortify** (`v1.45.0`) email/password login, password reset, profile/password update, login throttling, session invalidation (120-min idle timeout, 12-char min password, **no public registration**, **no mandatory 2FA**).
+- **Livewire** (`v4.4.13`) interactive admin interfaces for Users & Invitations, Role/Permission Overview, and Audit Logs.
+- **Spatie Laravel Permission** (`8.6.6`) with `teams => true`, `project_id` foreign key, custom `ProjectScopeResolver` (`GLOBAL_SCOPE_ID = 0`), and `PermissionScopeService` enforcing **D-04** and **D-05** (exact 8 enumerated, audited global Super Admin bypass permissions).
+- **Admin email invitations** (`72h`, single-use, SHA-256 hashed tokens, email verified on acceptance).
+- **Account lifecycle** (active/deactivated, immediate mid-session revocation) and append-only **`audit_logs`** with secret redaction and request correlation IDs.
+- **Interactive bootstrap command:** `php artisan app:create-super-admin`.
+
+Later-phase modules (projects, tickets, workflows, chat, releases, analytics) have **not** been implemented yet.
 
 ## Confirmed Stack
 
 - **Framework:** Laravel 13 (`13.49.0`)
-- **Runtime:** PHP `8.4` (isolated per-site via Laravel Herd)
+- **Runtime:** PHP `8.4` (`8.4.29` via Laravel Herd)
 - **Database:** MySQL 8 (`8.0.40`, `InnoDB`, `utf8mb4`)
-- **Frontend:** Blade + Tailwind CSS + Vite 8 (build with Herd's `arm64` Node `v26.15.1` — note `/usr/local/bin/node` `v22.11.0` x86_64 is too old for Vite 8)
+- **Auth / RBAC / UI:** Fortify `v1.45.0`, Spatie Permission `8.6.6`, Livewire `v4.4.13`, Blade + Tailwind CSS v4 + Vite 8 (build with Herd's `arm64` Node `v26.15.1` — `/usr/local/bin/node` `v22.11.0` x86_64 is too old for Vite 8)
 - **Notifications (v1):** In-app + email (browser push deferred)
-- **Group Discussions (v1):** Simple plain-text messaging with polling (no attachments, replies, mentions, reactions, or Reverb/WebSockets in v1)
+- **Group Discussions (v1):** Simple plain-text messaging with polling (deferred to Phase 5)
 - **Local Site:** `http://qa-bug-collaboration.test` (linked via Laravel Herd)
 - **Hosting:** Deferred until deployment planning
 
-## Local Setup (After Entering Your MySQL Password)
+## Local Setup
 
-1. Open `.env` locally (never commit it) and fill in `DB_PASSWORD=` for the `qa_app` MySQL user.
-2. Run database migrations:
+1. Ensure `.env` has your local `DB_PASSWORD` for the `qa_app` MySQL user (never commit `.env`).
+2. Run database migrations and seed baseline roles/permissions:
    ```bash
    "$HOME/Library/Application Support/Herd/bin/php84" artisan migrate
+   "$HOME/Library/Application Support/Herd/bin/php84" artisan db:seed
    ```
-3. Run the test suite:
+3. Bootstrap your initial Super Admin account interactively:
+   ```bash
+   "$HOME/Library/Application Support/Herd/bin/php84" artisan app:create-super-admin
+   ```
+4. Build frontend assets with Herd's Node `v26.15.1`:
+   ```bash
+   PATH="$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.15.1/bin:$PATH" npm run build
+   ```
+5. Run the test suite and formatter:
    ```bash
    "$HOME/Library/Application Support/Herd/bin/php84" artisan test
+   "$HOME/Library/Application Support/Herd/bin/php84" vendor/bin/pint --test
    ```
-4. If `http://qa-bug-collaboration.test` does not resolve in your browser, restart Laravel Herd so its local DNS service (`dnsmasq`) starts on `127.0.0.1:53`.
+6. To deliver queued invitation emails locally, run:
+   ```bash
+   "$HOME/Library/Application Support/Herd/bin/php84" artisan queue:work
+   ```
 
 ## Documentation
 
-Start with:
-1. [`docs/DECISIONS.md`](docs/DECISIONS.md) — Confirmed product/architecture decisions and open questions
+1. [`docs/DECISIONS.md`](docs/DECISIONS.md) — Confirmed product/architecture decisions and open/deferred items
 2. [`docs/INDEX.md`](docs/INDEX.md) — Full project documentation inventory
 3. [`docs/05_delivery/01_IMPLEMENTATION_ROADMAP.md`](docs/05_delivery/01_IMPLEMENTATION_ROADMAP.md) — Phased implementation plan

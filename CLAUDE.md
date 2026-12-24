@@ -1,47 +1,27 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# QA Bug Ticketing & Collaboration System — Agent Instructions
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+This repository is a **Laravel 13 (`13.49.0`) + PHP 8.4 + MySQL 8** internal web application.
 
-## Prerequisites
+## Environment (Laravel Herd)
 
-Verify that PHP and Composer are available:
+- **Always invoke PHP 8.4 explicitly**, since Herd's default `php` symlink may point to PHP 8.5:
+  - PHP: `"$HOME/Library/Application Support/Herd/bin/php84"`
+  - Composer: `"$HOME/Library/Application Support/Herd/bin/php84" "$HOME/Library/Application Support/Herd/bin/composer"`
+- **Frontend builds:** Use Herd's Node `v26.15.1` (`"$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.15.1/bin"`) because `/usr/local/bin/node` `v22.11.0` is too old for Vite 8.
+- **Database:** MySQL 8 (`InnoDB`, `utf8mb4`). Do **not** run destructive database commands or commit `.env` / secrets.
+- **Formatting & tests:** Run `vendor/bin/pint --test` and `php84 artisan test`.
 
-```sh
-php -v
-composer -V
-```
+## Source of Truth
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
+Before implementing any phase, read:
+1. `docs/DECISIONS.md` — confirmed decisions, open items (`D-18 (SLA)`, `D-19`–`D-22`), and deferred items (`D-HOST`, `D-PUSH`, `D-CHAT-V2`, `D-MFA`).
+2. `docs/06_ai_agent/01_MASTER_AGENT_INSTRUCTIONS.md` — engineering rules and current roadmap phase.
+3. `docs/05_delivery/01_IMPLEMENTATION_ROADMAP.md` — only implement the currently approved phase.
 
-macOS:
+## Non-Negotiable Architecture Rules
 
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+- Single organization with multiple projects (no multi-tenancy).
+- Use `App\Services\Authorization\PermissionScopeService` and `App\Support\Permission\ProjectScopeResolver` (`GLOBAL_SCOPE_ID = 0`) for all permission checks; never register an unrestricted `Gate::before` bypass.
+- Preserve `D-04` (role union, no explicit deny) and `D-05` (exact 8 enumerated global Super Admin bypass permissions, always audited; `project.member.manage` never grants project content access).
+- Public self-registration and mandatory 2FA/MFA are disabled.
+- Keep `AGENTS.md` and `CLAUDE.md` synchronized. Do not install Laravel Boost or unrelated packages without explicit owner approval.

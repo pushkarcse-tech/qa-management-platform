@@ -3,7 +3,7 @@
 **Project:** QA Bug Ticketing & Collaboration System  
 **Repository path:** `~/Downloads/qa-bug-collaboration`  
 **Last updated:** 2026-12-24  
-**Phase:** Phase 0 (Decisions, documentation reconciliation, and environment readiness)
+**Phase:** Phase 1 implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 2)
 
 This file is the single source of truth for owner-confirmed decisions, deferred items, and decisions still awaiting approval before later phases.
 
@@ -105,3 +105,10 @@ Reconciled stale references across the copied project pack under `docs/` without
 - `04_security/01_SECURITY_REQUIREMENTS.md`: Updated §1 (Phase 1 auth/password/session/invite defaults), §2 (`D-05` enumerated bypass list), §3 (`symfony/html-sanitizer` + URL scheme rules), §4 (`D-16b` quotas/allowlist/ZIP rule), and §6 (`D-11`/`D-12`/`D-13`).
 - `05_delivery/01_IMPLEMENTATION_ROADMAP.md`: Aligned Phase 1 (Fortify/Livewire/Spatie compatibility check, invite/session/password/`app:create-super-admin` defaults), Phase 2 (`D-18` defaults & timezone, `D-05` enumerated bypass), Phase 3 (`D-STATE`, `D-07`, `D-08b`, `D-10`, `D-16b`, `D-17`), and Phase 4 (`D-11`, `D-12`, `D-13`).
 - `06_ai_agent/01_MASTER_AGENT_INSTRUCTIONS.md`: Updated confirmed stack and product constraints with the 2026-12-24 approved defaults and `D-05` enumerated bypass list.
+
+### Phase 1 Implementation Note (2026-12-24)
+
+- Installed on PHP 8.4 / Laravel `13.49.0`: `laravel/fortify v1.45.0`, `livewire/livewire v4.4.13`, `spatie/laravel-permission 8.6.6` (0 updates, 0 removals, 0 security advisories).
+- Enabled Spatie `teams => true` with `team_foreign_key => 'project_id'`, `App\Support\Permission\ProjectScopeResolver` (`GLOBAL_SCOPE_ID = 0` sentinel to avoid NULL primary keys in MySQL 8), and `App\Services\Authorization\PermissionScopeService` enforcing `D-04` and the exact 8-permission `D-05` bypass allowlist (`App\Enums\GlobalBypassPermission`).
+- Updated `config/queue.php` (`database.after_commit => true`), `AGENTS.md`, `CLAUDE.md`, `README.md`, and `06_ai_agent/01_MASTER_AGENT_INSTRUCTIONS.md`.
+- `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` remain open; `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` remain deferred.
