@@ -10,6 +10,24 @@
     $navCanRoles = $authUser ? $scopeService->hasGlobalPermission($authUser, \App\Enums\PermissionKey::ROLE_MANAGE) : false;
     $navCanAudit = $authUser ? $scopeService->hasGlobalPermission($authUser, \App\Enums\PermissionKey::AUDIT_VIEW) : false;
 
+    $navCanApprovals = false;
+    $navUnreadChat = 0;
+    if ($authUser) {
+        $chatService = app(\App\Services\Chat\ProjectChatService::class);
+        $myActiveProjects = \App\Models\Project::query()
+            ->whereHas('members', fn ($q) => $q
+                ->where('user_id', $authUser->getKey())
+                ->where('status', \App\Models\ProjectMember::STATUS_ACTIVE))
+            ->get();
+
+        foreach ($myActiveProjects as $proj) {
+            if (! $navCanApprovals && $scopeService->hasActiveProjectPermission($authUser, $proj, \App\Enums\PermissionKey::TICKET_APPROVE)) {
+                $navCanApprovals = true;
+            }
+            $navUnreadChat += $chatService->unreadCountFor($authUser, $proj);
+        }
+    }
+
     $initials = '';
     if ($authUser) {
         $parts = preg_split('/\s+/', trim($authUser->name)) ?: [];
@@ -122,6 +140,36 @@
                                 <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
                             </svg>
                             <span>My Test Cases</span>
+                        </a>
+                    @endif
+
+                    @if ($navCanApprovals && \Illuminate\Support\Facades\Route::has('approvals.index'))
+                        <a
+                            href="{{ route('approvals.index') }}"
+                            class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('approvals.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+                        >
+                            <svg class="h-4 w-4 shrink-0 {{ request()->routeIs('approvals.*') ? 'text-brand-600' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+                                <path d="m9 12 2 2 4-4" />
+                            </svg>
+                            <span>Approvals</span>
+                        </a>
+                    @endif
+
+                    @if (\Illuminate\Support\Facades\Route::has('chat.index'))
+                        <a
+                            href="{{ route('chat.index') }}"
+                            class="flex items-center justify-between rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('chat.*', 'projects.chat') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+                        >
+                            <span class="flex items-center gap-2.5">
+                                <svg class="h-4 w-4 shrink-0 {{ request()->routeIs('chat.*', 'projects.chat') ? 'text-brand-600' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                </svg>
+                                <span>Project Chat</span>
+                            </span>
+                            @if ($navUnreadChat > 0)
+                                <span class="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums">{{ $navUnreadChat }}</span>
+                            @endif
                         </a>
                     @endif
                 </div>

@@ -4,18 +4,23 @@ Internal web application for QA teams, developers, project managers, and adminis
 
 ## Status
 
-**Current phase:** Batch 1 (Phases A–D: QA Manager role consolidation, Test Case Management, Test Execution, and Ticket Integration) implemented on `feature/phase-1-foundation-identity` (55/55 tests passing). Batch 2 (Approval Workflow, Project Chat, Final Integration) is planned and not yet started.
+**Current phase:** QA Management Platform — Stages 1–4 implemented on `feature/phase-1-foundation-identity` (**65/65 tests, 482 assertions passing**, MySQL 8.0.40 verified via rolled-back E2E check, Pint passing, Vite 8 build passing). Attachments (`D-16b`), rich-text editor (`D-17`), Releases, and Analytics remain unstarted.
 
-Implemented in Phase 1:
+Implemented across Phases 1–3 & QA Restructuring (Stages 1–4):
 - **Laravel Fortify** (`v1.45.0`) email/password login, password reset, profile/password update, login throttling, session invalidation (120-min idle timeout, 12-char min password, **no public registration**, **no mandatory 2FA**).
-- **Livewire** (`v4.4.13`) interactive admin interfaces for Users & Invitations, Role/Permission Overview, and Audit Logs.
+- **Livewire** (`v4.4.13`) interactive UI for Users & Invitations, Role/Permission Matrix, Audit Logs, Projects, Tickets, Test Cases, Approvals, and Project Chat.
 - **Spatie Laravel Permission** (`8.6.6`) with `teams => true`, `project_id` foreign key, custom `ProjectScopeResolver` (`GLOBAL_SCOPE_ID = 0`), and `PermissionScopeService` enforcing **D-04** and **D-05** (exact 8 enumerated, audited global Super Admin bypass permissions).
-- **Admin email invitations** (`72h`, single-use, SHA-256 hashed tokens, email verified on acceptance).
-- **Account lifecycle** (active/deactivated, immediate mid-session revocation) and append-only **`audit_logs`** with secret redaction and request correlation IDs.
-- **Interactive bootstrap command:** `php artisan app:create-super-admin`.
-- **Phase 2 — Projects & Scoped Access:** Archive-only projects (`D-25`), D-18 default severities/priorities/environments (`Asia/Kolkata` display, UTC storage), `project_members` lifecycle (`D-26` immediate role & access revocation), strict `D-05` separation (`project.member.manage` grants membership screen only, never project overview/content), and interactive D-05-guarded Permission Matrix UI (`/admin/roles`).
+- **Admin email invitations** (`72h`, single-use, SHA-256 hashed tokens, email verified on acceptance), account lifecycle (active/deactivated, immediate revocation), append-only **`audit_logs`**, and interactive **`php artisan app:create-super-admin`**.
+- **Projects & Scoped Access:** Archive-only projects (`D-25`), D-18 default severities/priorities/environments (`Asia/Kolkata` display, UTC storage), `project_members` lifecycle (`D-26`), strict `D-05` separation (`project.member.manage` grants membership screen only), and D-05-guarded Permission Matrix (`/admin/roles`).
+- **QA Roles & Assignments:** Active project roles **`QA Manager`** (consolidated `QA Head` + `Project Manager`) and **`QA Tester`**; legacy roles preserved without destructive deletion. Independent ticket-level and test-case-level QA Tester assignments supporting **many-to-one test cases per tester**, workload views, unassignment, and append-only history.
+- **Tickets, Review & Approvals:** Ticket core (`/tickets`, `/projects/{project}/tickets/*`), `D-STATE` explicit `picked`, `D-07` no `draft` + field locking, `D-08b` `closed_invalid` reopen, `D-10` reverification reassignment, separate `review_status` (`pending_review`, `approved`, `rejected`, `needs_clarification`), immutable `ticket_approvals` (`ticket_review` vs `final_completion`), strict self-approval block, and **Approval Inbox** (`/approvals`).
+- **Test Cases & Executions:** Sequential `PRJ-TC-1` test cases, append-only `test_case_history` and `test_executions` (`Pass`/`Fail`/`Blocked`, mandatory observations on Fail/Blocked), QA Manager review (`accepted`/`retest_requested`) with self-approval block, `CompleteTicketTesting` guardrail (`>= 1` accepted test case + `review_status === approved`), Project Testing Overview (`/projects/{project}/testing`), and My Test Cases (`/my-test-cases`).
+- **Project Group Chat (v1):** Plain-text polling chat (`wire:poll.5s.visible`) at `/chat` and `/projects/{project}/chat`, optional same-project ticket references, append-only `chat_group_members` with `history_access_from` + `history_after_message_id` (preventing MySQL 8 same-second leakage on rejoin), and membership-period-scoped `chat_group_reads` unread cursors.
+- **Role-Aware Dashboards & Navigation:** Real-data QA Manager Overview, QA Tester Workspace, admin cards, sidebar `Approvals` (permission-gated) and `Project Chat` (live unread badge), and project/ticket chat links.
 
-Later-phase modules (tickets, workflows, chat, releases, analytics) have **not** been implemented yet.
+Later-phase modules (attachments `D-16b`, rich-text editor `D-17`, releases, analytics, and deferred `D-CHAT-V2` features) have **not** been implemented yet.
+
+> **Note:** Automated browser verification via `chrome-devtools-mcp` is currently blocked in this environment because global Node is `v22.11.0` (`chrome-devtools-mcp` requires `>= 22.12.0` LTS). Manual browser verification steps are recommended against `http://qa-bug-collaboration.test`.
 
 ## Confirmed Stack
 

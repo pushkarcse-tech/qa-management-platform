@@ -358,6 +358,13 @@
                         <dd class="tabular-nums font-medium text-slate-900">{{ $ticket->reopen_count }}</dd>
                     </div>
                 </dl>
+                @if (app(\App\Services\Chat\ProjectChatService::class)->activeMembership(auth()->user(), $project) !== null)
+                    <div class="mt-4 border-t border-line pt-3">
+                        <x-ui.button variant="secondary" size="sm" class="w-full" :href="route('projects.chat', $project)">
+                            Open project chat
+                        </x-ui.button>
+                    </div>
+                @endif
             </x-ui.card>
 
             @can('assign', $ticket)

@@ -15,6 +15,9 @@
             @if (app(\App\Services\Authorization\PermissionScopeService::class)->hasActiveProjectPermission(auth()->user(), $project, \App\Enums\PermissionKey::TEST_CASE_ASSIGN) || app(\App\Services\Authorization\PermissionScopeService::class)->hasActiveProjectPermission(auth()->user(), $project, \App\Enums\PermissionKey::TEST_EXECUTION_REVIEW))
                 <x-ui.button variant="secondary" size="sm" :href="route('projects.testing.overview', $project)">Testing</x-ui.button>
             @endif
+            @if (app(\App\Services\Chat\ProjectChatService::class)->activeMembership(auth()->user(), $project) !== null)
+                <x-ui.button variant="secondary" size="sm" :href="route('projects.chat', $project)">Chat</x-ui.button>
+            @endif
             @if ($canUpdate)
                 <x-ui.button variant="secondary" size="sm" :href="route('projects.settings', $project)">Settings</x-ui.button>
             @endif

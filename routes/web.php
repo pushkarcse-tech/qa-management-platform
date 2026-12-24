@@ -1,10 +1,16 @@
 <?php
 
+use App\Enums\PermissionKey;
+use App\Enums\TestCaseStatus;
+use App\Enums\TestExecutionReviewStatus;
+use App\Enums\TicketReviewStatus;
+use App\Enums\TicketStatus;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\TestCase;
+use App\Models\TestExecution;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserInvitation;
@@ -31,12 +37,72 @@ Route::middleware(['guest', 'throttle:10,1'])->group(function (): void {
 });
 
 Route::middleware(['auth', 'active'])->group(function (): void {
-    Route::get('/home', function (PermissionScopeService $scopeService) {
+    Route::get('/home', function (PermissionScopeService $scopeService, ProjectChatService $chatService) {
         /** @var User $user */
         $user = Auth::user();
         $canViewUsers = $user->can('viewAny', User::class);
         $canManageRoles = $scopeService->hasGlobalPermission($user, 'role.manage');
         $canViewAudit = $scopeService->hasGlobalPermission($user, 'audit.view');
+
+        $memberProjects = Project::query()
+            ->active()
+            ->whereHas('members', fn ($q) => $q->where('user_id', $user->getKey())->where('status', ProjectMember::STATUS_ACTIVE))
+            ->get();
+
+        $managerProjectIds = $memberProjects
+            ->filter(fn (Project $p): bool => $scopeService->hasActiveProjectPermission($user, $p, PermissionKey::TICKET_APPROVE)
+                || $scopeService->hasActiveProjectPermission($user, $p, PermissionKey::TEST_EXECUTION_REVIEW))
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $testerProjectIds = $memberProjects
+            ->filter(fn (Project $p): bool => $scopeService->hasActiveProjectPermission($user, $p, PermissionKey::TEST_EXECUTION_CREATE))
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $unreadChats = 0;
+        foreach ($memberProjects as $proj) {
+            $unreadChats += $chatService->unreadCountFor($user, $proj);
+        }
+
+        $managerStats = null;
+        if ($managerProjectIds !== []) {
+            $managerStats = [
+                'ticketsPendingReview' => Ticket::query()->whereIn('project_id', $managerProjectIds)->where('review_status', TicketReviewStatus::PENDING_REVIEW->value)->count(),
+                'ticketsClarification' => Ticket::query()->whereIn('project_id', $managerProjectIds)->where('review_status', TicketReviewStatus::NEEDS_CLARIFICATION->value)->count(),
+                'pendingExecutionReviews' => TestExecution::query()->whereIn('project_id', $managerProjectIds)->where('review_status', TestExecutionReviewStatus::PENDING->value)->count(),
+                'unassignedCases' => TestCase::query()->whereIn('project_id', $managerProjectIds)->whereNull('assigned_tester_id')->count(),
+                'retestsRequested' => TestExecution::query()->whereIn('project_id', $managerProjectIds)->where('review_status', TestExecutionReviewStatus::RETEST_REQUESTED->value)->count(),
+                'readyToClose' => Ticket::query()
+                    ->whereIn('project_id', $managerProjectIds)
+                    ->where('review_status', TicketReviewStatus::APPROVED->value)
+                    ->whereNotIn('status', [TicketStatus::CLOSED->value, TicketStatus::CLOSED_INVALID->value])
+                    ->whereHas('testCases')
+                    ->whereDoesntHave('testCases', fn ($q) => $q->where('status', '!=', TestCaseStatus::ACCEPTED->value))
+                    ->count(),
+            ];
+        }
+
+        $testerStats = null;
+        if ($testerProjectIds !== []) {
+            $myCasesBase = TestCase::query()->whereIn('project_id', $testerProjectIds)->where('assigned_tester_id', $user->getKey());
+
+            $testerStats = [
+                'assignedTickets' => Ticket::query()->whereIn('project_id', $testerProjectIds)->where('current_assignee_id', $user->getKey())->whereNotIn('status', [TicketStatus::CLOSED->value, TicketStatus::CLOSED_INVALID->value])->count(),
+                'assignedCases' => (clone $myCasesBase)->count(),
+                'pendingExecutions' => (clone $myCasesBase)->whereIn('status', [TestCaseStatus::ASSIGNED->value, TestCaseStatus::READY->value])->count(),
+                'retestsRequested' => TestExecution::query()
+                    ->whereIn('project_id', $testerProjectIds)
+                    ->where('executed_by', $user->getKey())
+                    ->where('review_status', TestExecutionReviewStatus::RETEST_REQUESTED->value)
+                    ->count(),
+                'clarificationTickets' => Ticket::query()->whereIn('project_id', $testerProjectIds)->where('raised_by', $user->getKey())->where('review_status', TicketReviewStatus::NEEDS_CLARIFICATION->value)->count(),
+            ];
+        }
 
         return view('home', [
             'user' => $user,
@@ -46,10 +112,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             'canViewAudit' => $canViewAudit,
             'activeUsersCount' => $canViewUsers ? User::query()->where('is_active', true)->count() : null,
             'pendingInvitationsCount' => $canViewUsers ? UserInvitation::query()->pending()->count() : null,
-            'memberProjectsCount' => Project::query()
-                ->active()
-                ->whereHas('members', fn ($q) => $q->where('user_id', $user->getKey())->where('status', ProjectMember::STATUS_ACTIVE))
-                ->count(),
+            'memberProjectsCount' => $memberProjects->count(),
+            'unreadChats' => $unreadChats,
+            'managerStats' => $managerStats,
+            'testerStats' => $testerStats,
             'recentAuditLogs' => $canViewAudit
                 ? AuditLog::query()->with('actor')->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get()
                 : collect(),
