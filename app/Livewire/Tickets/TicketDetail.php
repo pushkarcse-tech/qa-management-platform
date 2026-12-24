@@ -151,14 +151,18 @@ class TicketDetail extends Component
         $this->resetMessages();
         $this->authorize('assign', $this->ticket);
 
-        if ($this->assigneeId === '') {
-            $this->errorMessage = 'Select an active project member to assign.';
+        $target = $this->assigneeId !== '' ? User::query()->findOrFail((int) $this->assigneeId) : null;
+        $label = $target !== null ? "QA Tester assigned to {$target->name}." : 'QA Tester unassigned.';
+        $this->runAction(fn (User $actor) => $action->handle($actor, $this->ticket, $target, $this->assignReason), $label);
+        $this->assigneeId = '';
+        $this->assignReason = '';
+    }
 
-            return;
-        }
-
-        $target = User::query()->findOrFail((int) $this->assigneeId);
-        $this->runAction(fn (User $actor) => $action->handle($actor, $this->ticket, $target, $this->assignReason), "Primary owner changed to {$target->name}.");
+    public function unassignTester(ReassignTicket $action): void
+    {
+        $this->resetMessages();
+        $this->authorize('assign', $this->ticket);
+        $this->runAction(fn (User $actor) => $action->handle($actor, $this->ticket, null, $this->assignReason), 'QA Tester unassigned.');
         $this->assigneeId = '';
         $this->assignReason = '';
     }

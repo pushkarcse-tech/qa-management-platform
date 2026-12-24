@@ -61,6 +61,7 @@ enum DefaultRole: string
                 PermissionKey::TICKET_CREATE,
                 PermissionKey::TICKET_UPDATE,
                 PermissionKey::TICKET_APPROVE,
+                PermissionKey::TICKET_ASSIGN,
                 PermissionKey::TICKET_REVERIFY,
                 PermissionKey::TICKET_REASSIGN_REVERIFICATION,
                 PermissionKey::TICKET_REOPEN,

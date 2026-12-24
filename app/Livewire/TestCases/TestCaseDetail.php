@@ -52,24 +52,32 @@ class TestCaseDetail extends Component
         $this->errorMessage = null;
         $this->authorize('assign', $this->testCase);
 
-        if ($this->assignTesterId === '') {
-            $this->errorMessage = 'Select an active QA Tester in this project.';
-
-            return;
-        }
-
         /** @var User $actor */
         $actor = Auth::user();
-        $tester = User::query()->findOrFail((int) $this->assignTesterId);
+        $tester = $this->assignTesterId !== '' ? User::query()->findOrFail((int) $this->assignTesterId) : null;
 
         try {
             $this->testCase = $action->handle($actor, $this->testCase, $tester, $this->assignReason);
             $this->assignTesterId = '';
             $this->assignReason = '';
-            $this->feedbackMessage = "Test case assigned to {$tester->name}.";
+            $this->feedbackMessage = $tester !== null ? "Test case assigned to {$tester->name}." : 'Test case unassigned.';
         } catch (ValidationException $e) {
             $this->errorMessage = collect($e->errors())->flatten()->first();
         }
+    }
+
+    public function unassignTester(AssignTestCase $action): void
+    {
+        $this->feedbackMessage = null;
+        $this->errorMessage = null;
+        $this->authorize('assign', $this->testCase);
+
+        /** @var User $actor */
+        $actor = Auth::user();
+        $this->testCase = $action->handle($actor, $this->testCase, null, $this->assignReason);
+        $this->assignTesterId = '';
+        $this->assignReason = '';
+        $this->feedbackMessage = 'Test case unassigned.';
     }
 
     public function submitExecution(SubmitTestExecution $action): void

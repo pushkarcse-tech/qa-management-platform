@@ -183,13 +183,18 @@
                     </x-slot:header>
                     <form wire:submit="assignTester" class="space-y-3">
                         <x-ui.select label="QA Tester" wire:model="assignTesterId">
-                            <option value="">Select tester...</option>
+                            <option value="">Unassigned</option>
                             @foreach ($testers as $tester)
-                                <option value="{{ $tester->id }}">{{ $tester->name }}</option>
+                                <option value="{{ $tester->id }}">{{ $tester->name }} ({{ $tester->email }})</option>
                             @endforeach
                         </x-ui.select>
                         <x-ui.input label="Note (optional)" wire:model="assignReason" placeholder="Assignment note..." />
-                        <x-ui.button type="submit" variant="secondary" size="sm" class="w-full">Save assignment</x-ui.button>
+                        <div class="flex gap-2">
+                            <x-ui.button type="submit" variant="secondary" size="sm" class="flex-1">Save assignment</x-ui.button>
+                            @if ($testCase->assignedTester)
+                                <x-ui.button type="button" variant="danger-outline" size="sm" wire:click="unassignTester">Unassign</x-ui.button>
+                            @endif
+                        </div>
                     </form>
                 </x-ui.card>
             @endcan

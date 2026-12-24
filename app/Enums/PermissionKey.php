@@ -135,6 +135,7 @@ enum PermissionKey: string
                 self::TICKET_CREATE,
                 self::TICKET_UPDATE,
                 self::TICKET_APPROVE,
+                self::TICKET_ASSIGN,
                 self::TICKET_REVERIFY,
                 self::TICKET_REASSIGN_REVERIFICATION,
                 self::TICKET_REOPEN,

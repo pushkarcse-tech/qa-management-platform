@@ -69,6 +69,21 @@
             />
         </div>
 
+        @if ($canAssign)
+            <x-ui.select
+                label="Assign QA Tester (optional)"
+                id="assignedTesterId"
+                wire:model="assignedTesterId"
+                hint="Only active QA Testers in this project are eligible. Test-case assignments remain independent."
+                :error="$errors->first('assignedTesterId')"
+            >
+                <option value="">Unassigned</option>
+                @foreach ($testers as $tester)
+                    <option value="{{ $tester->id }}">{{ $tester->name }} ({{ $tester->email }})</option>
+                @endforeach
+            </x-ui.select>
+        @endif
+
         <div class="flex items-center justify-end gap-2 border-t border-line pt-4">
             <x-ui.button variant="secondary" :href="$isEditing ? route('projects.tickets.show', [$project, $ticket]) : route('projects.tickets.index', $project)">
                 Cancel

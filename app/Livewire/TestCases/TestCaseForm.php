@@ -2,6 +2,7 @@
 
 namespace App\Livewire\TestCases;
 
+use App\Actions\TestCases\AssignTestCase;
 use App\Actions\TestCases\CreateTestCase;
 use App\Actions\TestCases\UpdateTestCase;
 use App\Enums\PermissionKey;
@@ -64,7 +65,7 @@ class TestCaseForm extends Component
         }
     }
 
-    public function save(CreateTestCase $createAction, UpdateTestCase $updateAction): mixed
+    public function save(CreateTestCase $createAction, UpdateTestCase $updateAction, AssignTestCase $assignAction): mixed
     {
         $this->resetErrorBag();
 
@@ -85,6 +86,13 @@ class TestCaseForm extends Component
             if ($this->testCase !== null) {
                 $this->authorize('update', $this->testCase);
                 $saved = $updateAction->handle($actor, $this->testCase, $payload);
+
+                $newTesterId = $this->assignedTesterId !== '' ? (int) $this->assignedTesterId : null;
+                if ($newTesterId !== $saved->assigned_tester_id && $actor->can('assign', $saved)) {
+                    $tester = $newTesterId !== null ? User::query()->findOrFail($newTesterId) : null;
+                    $saved = $assignAction->handle($actor, $saved, $tester, 'Updated via test case edit');
+                }
+
                 session()->flash('status', "Test case {$saved->code} updated.");
             } else {
                 $this->authorize('create', [TestCase::class, $this->project]);

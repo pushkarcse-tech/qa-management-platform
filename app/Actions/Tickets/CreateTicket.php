@@ -6,6 +6,7 @@ use App\Enums\PermissionKey;
 use App\Enums\TicketStatus;
 use App\Models\Project;
 use App\Models\Ticket;
+use App\Models\TicketAssignment;
 use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -15,6 +16,7 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 final class CreateTicket
 {
@@ -43,6 +45,7 @@ final class CreateTicket
             'priority_id' => ! empty($data['priority_id']) ? (int) $data['priority_id'] : null,
             'environment_id' => ! empty($data['environment_id']) ? (int) $data['environment_id'] : null,
             'build_version' => isset($data['build_version']) ? trim((string) $data['build_version']) : null,
+            'assigned_tester_id' => ! empty($data['assigned_tester_id']) ? (int) $data['assigned_tester_id'] : null,
         ], [
             'title' => ['required', 'string', 'max:200'],
             'description' => ['required', 'string', 'max:20000'],
@@ -67,12 +70,30 @@ final class CreateTicket
                 Rule::exists('project_environments', 'id')->where('project_id', $projectId)->where('is_active', true),
             ],
             'build_version' => ['nullable', 'string', 'max:100'],
+            'assigned_tester_id' => ['nullable', 'integer', 'exists:users,id'],
         ])->validate();
 
-        return DB::transaction(function () use ($actor, $project, $validated): Ticket {
+        $assignee = null;
+        if ($validated['assigned_tester_id'] !== null) {
+            if (! $this->scopeService->hasActiveProjectPermission($actor, $project, PermissionKey::TICKET_ASSIGN)) {
+                throw new AuthorizationException('You are not authorized to assign a QA Tester when creating a ticket.');
+            }
+
+            /** @var User $assignee */
+            $assignee = User::query()->findOrFail($validated['assigned_tester_id']);
+
+            if (! $project->hasActiveMember($assignee)
+                || ! $this->scopeService->hasActiveProjectPermission($assignee, $project, PermissionKey::TEST_EXECUTION_CREATE)) {
+                throw ValidationException::withMessages([
+                    'assigned_tester_id' => __('Only active QA Testers in this project can be assigned to a ticket.'),
+                ]);
+            }
+        }
+
+        return DB::transaction(function () use ($actor, $project, $validated, $assignee): Ticket {
             $number = $this->stateMachine->allocateNextNumber($project);
 
-            // D-07: No `draft` status in v1; tickets enter `open` directly (approval engine lands in Phase 4).
+            // D-07: No `draft` status in v1; tickets enter `open` directly.
             $ticket = new Ticket;
             $ticket->forceFill([
                 'project_id' => $project->getKey(),
@@ -87,16 +108,28 @@ final class CreateTicket
                 'build_version' => ($validated['build_version'] ?? '') !== '' ? $validated['build_version'] : null,
                 'status' => TicketStatus::OPEN,
                 'raised_by' => $actor->getKey(),
-                'current_reverifier_id' => $actor->getKey(),
+                'current_assignee_id' => $assignee?->getKey(),
+                'current_reverifier_id' => $assignee?->getKey() ?? $actor->getKey(),
                 'raised_at' => now(),
             ])->save();
+
+            if ($assignee !== null) {
+                TicketAssignment::query()->create([
+                    'ticket_id' => $ticket->getKey(),
+                    'from_user_id' => null,
+                    'to_user_id' => $assignee->getKey(),
+                    'assigned_by' => $actor->getKey(),
+                    'reason' => 'Assigned on ticket creation',
+                    'assigned_at' => now(),
+                ]);
+            }
 
             TicketStatusHistory::query()->create([
                 'ticket_id' => $ticket->getKey(),
                 'from_status' => null,
                 'to_status' => TicketStatus::OPEN->value,
                 'actor_id' => $actor->getKey(),
-                'comment' => 'Ticket raised',
+                'comment' => $assignee ? "Ticket raised and assigned to {$assignee->name}" : 'Ticket raised',
                 'created_at' => now(),
             ]);
 
@@ -109,6 +142,7 @@ final class CreateTicket
                     'title' => $ticket->title,
                     'severity_id' => $ticket->severity_id,
                     'priority_id' => $ticket->priority_id,
+                    'assigned_tester_id' => $assignee?->getKey(),
                     'status' => $ticket->status->value,
                 ],
                 actor: $actor,

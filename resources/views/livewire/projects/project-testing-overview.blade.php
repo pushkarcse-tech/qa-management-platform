@@ -35,11 +35,63 @@
         </x-ui.card>
     @endif
 
+    @if (count($workload) > 0)
+        <x-ui.card :padded="false">
+            <x-slot:header>
+                <h3 class="text-sm font-semibold text-slate-900">QA Tester Workload</h3>
+                <p class="text-xs text-slate-500">Many-to-one test case assignments across this project.</p>
+            </x-slot:header>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-line text-left text-xs">
+                    <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <tr>
+                            <th class="px-5 py-2.5">QA Tester</th>
+                            <th class="px-5 py-2.5">Assigned</th>
+                            <th class="px-5 py-2.5">Pending</th>
+                            <th class="px-5 py-2.5">Failed / Blocked</th>
+                            <th class="px-5 py-2.5">Accepted</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-line bg-white">
+                        @foreach ($workload as $row)
+                            <tr class="hover:bg-slate-50/60">
+                                <td class="px-5 py-2.5">
+                                    <button
+                                        type="button"
+                                        wire:click="$set('testerFilter', '{{ $row['tester']->id }}')"
+                                        class="text-left font-medium text-brand-600 hover:underline"
+                                    >
+                                        {{ $row['tester']->name }}
+                                    </button>
+                                    <span class="ml-1 text-slate-400">{{ $row['tester']->email }}</span>
+                                </td>
+                                <td class="px-5 py-2.5 font-semibold tabular-nums text-slate-900">{{ $row['total'] }}</td>
+                                <td class="px-5 py-2.5 tabular-nums text-slate-700">{{ $row['pending'] }}</td>
+                                <td class="px-5 py-2.5 tabular-nums text-red-600">{{ $row['failedBlocked'] }}</td>
+                                <td class="px-5 py-2.5 tabular-nums text-emerald-700">{{ $row['accepted'] }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </x-ui.card>
+    @endif
+
     <x-ui.card :padded="false">
         <x-slot:header>
             <h3 class="text-sm font-semibold text-slate-900">All Project Test Cases</h3>
         </x-slot:header>
         <x-slot:actions>
+            <select
+                wire:model.live="testerFilter"
+                class="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            >
+                <option value="">All testers</option>
+                <option value="unassigned">Unassigned</option>
+                @foreach ($testers as $tester)
+                    <option value="{{ $tester->id }}">{{ $tester->name }}</option>
+                @endforeach
+            </select>
             <select
                 wire:model.live="statusFilter"
                 class="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"

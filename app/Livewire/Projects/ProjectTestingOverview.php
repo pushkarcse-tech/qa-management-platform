@@ -6,6 +6,7 @@ use App\Enums\PermissionKey;
 use App\Enums\TestCaseStatus;
 use App\Enums\TestExecutionReviewStatus;
 use App\Models\Project;
+use App\Models\ProjectMember;
 use App\Models\TestCase;
 use App\Models\TestExecution;
 use App\Models\User;
@@ -23,6 +24,8 @@ class ProjectTestingOverview extends Component
 
     public string $statusFilter = '';
 
+    public string $testerFilter = '';
+
     public function mount(Project $project, PermissionScopeService $scopeService): void
     {
         /** @var User $actor */
@@ -37,6 +40,11 @@ class ProjectTestingOverview extends Component
     }
 
     public function updatingStatusFilter(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingTesterFilter(): void
     {
         $this->resetPage();
     }
@@ -80,11 +88,47 @@ class ProjectTestingOverview extends Component
             $casesQuery->where('status', $this->statusFilter);
         }
 
+        if ($this->testerFilter === 'unassigned') {
+            $casesQuery->whereNull('assigned_tester_id');
+        } elseif ($this->testerFilter !== '') {
+            $casesQuery->where('assigned_tester_id', (int) $this->testerFilter);
+        }
+
+        $testers = $this->project->members()
+            ->with('user')
+            ->where('status', ProjectMember::STATUS_ACTIVE)
+            ->get()
+            ->pluck('user')
+            ->filter(fn (?User $u): bool => $u !== null && $u->is_active && $scopeService->hasActiveProjectPermission($u, $this->project, PermissionKey::TEST_EXECUTION_CREATE))
+            ->values();
+
+        // Many-to-one workload counts per QA Tester (zero arbitrary 1-case cap!)
+        $workload = [];
+        foreach ($testers as $tester) {
+            $base = TestCase::query()
+                ->where('project_id', $this->project->getKey())
+                ->where('assigned_tester_id', $tester->getKey());
+            $total = (clone $base)->count();
+            $accepted = (clone $base)->where('status', TestCaseStatus::ACCEPTED->value)->count();
+            $failedBlocked = (clone $base)->whereIn('status', [TestCaseStatus::FAILED->value, TestCaseStatus::BLOCKED->value])->count();
+            $pending = $total - $accepted - $failedBlocked;
+
+            $workload[] = [
+                'tester' => $tester,
+                'total' => $total,
+                'pending' => max(0, $pending),
+                'failedBlocked' => $failedBlocked,
+                'accepted' => $accepted,
+            ];
+        }
+
         return view('livewire.projects.project-testing-overview', [
             'stats' => $stats,
             'pendingExecutions' => $pendingExecutions,
             'testCases' => $casesQuery->paginate(20),
             'statuses' => TestCaseStatus::cases(),
+            'testers' => $testers,
+            'workload' => $workload,
         ]);
     }
 }

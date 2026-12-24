@@ -281,7 +281,7 @@
                         <dd class="font-mono font-medium text-slate-900">{{ $ticket->build_version ?? '—' }}</dd>
                     </div>
                     <div class="border-t border-line pt-3 flex justify-between gap-2">
-                        <dt class="text-slate-500">Primary owner</dt>
+                        <dt class="text-slate-500">Assigned QA Tester</dt>
                         <dd class="font-medium text-slate-900">{{ $ticket->assignee?->name ?? 'Unassigned' }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
@@ -298,6 +298,59 @@
                     </div>
                 </dl>
             </x-ui.card>
+
+            @can('assign', $ticket)
+                @php
+                    $eligibleTesters = $qaReverifiers;
+                @endphp
+                <x-ui.card>
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-slate-900">{{ $ticket->assignee ? 'Reassign QA Tester' : 'Assign QA Tester' }}</h3>
+                        <p class="text-xs text-slate-500">Independent of individual test-case assignments.</p>
+                    </x-slot:header>
+                    <form wire:submit="reassign" class="space-y-3">
+                        <x-ui.select label="QA Tester" wire:model="assigneeId">
+                            <option value="">Unassigned</option>
+                            @foreach ($eligibleTesters as $tester)
+                                <option value="{{ $tester->id }}">{{ $tester->name }} ({{ $tester->email }})</option>
+                            @endforeach
+                        </x-ui.select>
+                        <x-ui.input label="Reason (optional)" wire:model="assignReason" placeholder="Assignment note..." />
+                        <div class="flex gap-2">
+                            <x-ui.button type="submit" variant="secondary" size="sm" class="flex-1">Save tester</x-ui.button>
+                            @if ($ticket->assignee)
+                                <x-ui.button type="button" variant="danger-outline" size="sm" wire:click="unassignTester">Unassign</x-ui.button>
+                            @endif
+                        </div>
+                    </form>
+                </x-ui.card>
+            @endcan
+
+            @if ($ticket->assignments->isNotEmpty())
+                <x-ui.card :padded="false">
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-slate-900">Assignment History</h3>
+                    </x-slot:header>
+                    <div class="divide-y divide-line text-xs">
+                        @foreach ($ticket->assignments as $assignment)
+                            <div class="px-5 py-2.5 space-y-0.5">
+                                <div class="font-medium text-slate-900">
+                                    {{ $assignment->toUser?->name ?? 'Unassigned' }}
+                                    @if ($assignment->ended_at === null)
+                                        <x-ui.badge variant="success" class="ml-1">Current</x-ui.badge>
+                                    @endif
+                                </div>
+                                @if ($assignment->reason)
+                                    <div class="text-slate-600">{{ $assignment->reason }}</div>
+                                @endif
+                                <div class="tabular-nums text-slate-400">
+                                    by {{ $assignment->assigner?->name ?? 'System' }} · {{ $assignment->assigned_at?->setTimezone($project->timezone)->format('d M Y, H:i') }}
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
 
             @can('reassignReverification', $ticket)
                 <x-ui.card>

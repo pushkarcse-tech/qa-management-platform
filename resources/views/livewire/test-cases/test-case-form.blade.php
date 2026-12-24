@@ -61,14 +61,18 @@
                 @endforeach
             </x-ui.select>
 
-            @if (! $isEditing)
-                <x-ui.select label="Assign to QA Tester (optional)" id="assignedTesterId" wire:model="assignedTesterId" :error="$errors->first('assignedTesterId')">
-                    <option value="">Unassigned (Ready)</option>
-                    @foreach ($testers as $tester)
-                        <option value="{{ $tester->id }}">{{ $tester->name }} ({{ $tester->email }})</option>
-                    @endforeach
-                </x-ui.select>
-            @endif
+            <x-ui.select
+                label="Assign to QA Tester (optional)"
+                id="assignedTesterId"
+                wire:model="assignedTesterId"
+                hint="Active QA Testers in this project. Independent of the ticket's assigned tester."
+                :error="$errors->first('assignedTesterId')"
+            >
+                <option value="">Unassigned (Ready)</option>
+                @foreach ($testers as $tester)
+                    <option value="{{ $tester->id }}">{{ $tester->name }} ({{ $tester->email }})</option>
+                @endforeach
+            </x-ui.select>
         </div>
 
         <div class="flex items-center justify-end gap-2 border-t border-line pt-4">
