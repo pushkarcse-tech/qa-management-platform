@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
 use App\Services\Chat\ProjectChatService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -54,8 +55,9 @@ final class RemoveProjectMember
 
             $this->scopeService->syncProjectRoles($target, (int) $project->getKey(), []);
 
-            // D-14 / D-26: Immediately revoke all active chat membership periods for this project.
+            // D-14 / D-26: Immediately revoke all active chat membership periods and project notifications.
             $this->chatService->revokeMemberAccess($project, $target, $actor);
+            app(QaNotificationService::class)->revokeForProjectMember($project, $target);
 
             $this->auditLogger->log(
                 action: 'project.member.removed',

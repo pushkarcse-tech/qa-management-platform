@@ -9,6 +9,7 @@ use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -101,6 +102,19 @@ final class ReassignTicket
                 newValues: ['current_assignee_id' => $toId, 'reason' => $cleanReason],
                 actor: $actor,
             );
+
+            if ($assignee !== null) {
+                app(QaNotificationService::class)->notifyUser(
+                    project: $locked->project,
+                    recipient: $assignee,
+                    actor: $actor,
+                    event: 'ticket.assigned',
+                    title: "Assigned to {$locked->code}",
+                    body: $cleanReason ?? "You are now the assigned QA Tester for {$locked->title}.",
+                    url: route('projects.tickets.show', [$locked->project, $locked]),
+                    dedupeKey: "ticket:{$locked->id}:assigned:{$assignee->id}:".now()->format('YmdHisv'),
+                );
+            }
 
             return $locked;
         });

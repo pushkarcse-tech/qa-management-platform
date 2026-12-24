@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -39,6 +40,10 @@ final class ArchiveProject
                 'archived_at' => now(),
                 'archived_by' => $actor->getKey(),
             ])->save();
+
+            app(QaNotificationService::class)->revokeForProject($locked);
+
+            app(QaNotificationService::class)->revokeForProject($locked);
 
             $this->auditLogger->log(
                 action: 'project.archived',

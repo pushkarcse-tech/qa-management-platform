@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
 use App\Services\Content\RichTextSanitizer;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -203,6 +204,17 @@ final class ManageRelease
                 oldValues: ['status' => $from->value],
                 newValues: ['status' => $target->value, 'comment' => $cleanComment ?: null],
                 actor: $actor,
+            );
+
+            app(QaNotificationService::class)->notifyMembersWithPermission(
+                project: $locked->project,
+                permission: PermissionKey::RELEASE_VIEW,
+                actor: $actor,
+                event: 'release.status_changed',
+                title: "Release {$locked->version} moved to {$target->label()}",
+                body: $cleanComment !== '' ? $cleanComment : $locked->name,
+                url: route('projects.releases.show', [$locked->project, $locked]),
+                dedupePrefix: "release:{$locked->id}:status:{$target->value}:".now()->format('YmdHisv'),
             );
 
             return $locked;

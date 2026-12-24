@@ -18,10 +18,23 @@ class MyTestCases extends Component
 {
     use WithPagination;
 
+    public string $search = '';
+
     public string $statusFilter = '';
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
 
     public function updatingStatusFilter(): void
     {
+        $this->resetPage();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'statusFilter']);
         $this->resetPage();
     }
 
@@ -49,6 +62,14 @@ class MyTestCases extends Component
             ->where('assigned_tester_id', $actor->getKey())
             ->orderByDesc('updated_at');
 
+        if (trim($this->search) !== '') {
+            $term = '%'.trim($this->search).'%';
+            $query->where(function ($sub) use ($term): void {
+                $sub->where('code', 'like', $term)
+                    ->orWhere('title', 'like', $term);
+            });
+        }
+
         if ($this->statusFilter !== '') {
             $query->where('status', $this->statusFilter);
         }
@@ -56,6 +77,7 @@ class MyTestCases extends Component
         return view('livewire.test-cases.my-test-cases', [
             'testCases' => $query->paginate(20),
             'statuses' => TestCaseStatus::cases(),
+            'hasActiveFilters' => $this->search !== '' || $this->statusFilter !== '',
         ]);
     }
 }

@@ -259,6 +259,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         return view('chat.index', ['channels' => $channels]);
     })->name('chat.index');
 
+    Route::view('/notifications', 'notifications.index')->name('notifications.index');
     Route::view('/analytics', 'analytics.index')->name('analytics.index');
     Route::get('/analytics/export/{report}', AnalyticsExportController::class)
         ->whereIn('report', ['tickets', 'executions', 'workload', 'releases'])

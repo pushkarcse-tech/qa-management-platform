@@ -317,6 +317,10 @@
                         </div>
                     @endisset
 
+                    @auth
+                        <livewire:notifications.notification-bell />
+                    @endauth
+
                     <div class="relative" x-data="{ menuOpen: false }" x-on:keydown.escape.window="menuOpen = false">
                         <button
                             type="button"

@@ -12,6 +12,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -193,6 +194,17 @@ final class ProjectChatService
                 subject: $message,
                 newValues: ['project_id' => $project->getKey(), 'group_id' => $membership->group_id, 'ticket_id' => $referencedTicketId],
                 actor: $user,
+            );
+
+            app(QaNotificationService::class)->notifyMembersWithPermission(
+                project: $project,
+                permission: PermissionKey::GROUP_VIEW,
+                actor: $user,
+                event: 'chat.message_sent',
+                title: "New message in {$project->code} chat",
+                body: "{$user->name} posted in {$project->code} group chat. Open chat to view.",
+                url: route('projects.chat', $project),
+                dedupePrefix: "chat:{$project->id}:msg:{$message->id}",
             );
 
             return $message;

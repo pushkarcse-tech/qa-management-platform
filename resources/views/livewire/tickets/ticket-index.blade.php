@@ -32,6 +32,15 @@
                 </select>
             @endif
             <select
+                wire:model.live="reviewStatusFilter"
+                class="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            >
+                <option value="">All reviews</option>
+                @foreach ($reviewStatuses as $review)
+                    <option value="{{ $review->value }}">{{ $review->label() }}</option>
+                @endforeach
+            </select>
+            <select
                 wire:model.live="assigneeFilter"
                 class="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
             >
@@ -39,6 +48,20 @@
                 <option value="me">Assigned to me</option>
                 <option value="unassigned">Unassigned</option>
             </select>
+            <select
+                wire:model.live="sort"
+                class="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            >
+                <option value="updated_desc">Newest updated</option>
+                <option value="created_desc">Newest created</option>
+                <option value="created_asc">Oldest created</option>
+                <option value="code_asc">Code A–Z</option>
+                <option value="code_desc">Code Z–A</option>
+                <option value="status_asc">Status</option>
+            </select>
+            @if ($hasActiveFilters)
+                <x-ui.button variant="ghost" size="xs" wire:click="resetFilters">Reset</x-ui.button>
+            @endif
         </x-slot:actions>
 
         <div class="overflow-x-auto">

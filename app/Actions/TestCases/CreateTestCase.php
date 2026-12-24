@@ -12,6 +12,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -131,6 +132,19 @@ final class CreateTestCase
                 ],
                 actor: $actor,
             );
+
+            if ($assignee !== null) {
+                app(QaNotificationService::class)->notifyUser(
+                    project: $project,
+                    recipient: $assignee,
+                    actor: $actor,
+                    event: 'test_case.assigned',
+                    title: "New test case assigned: {$testCase->code}",
+                    body: $testCase->title,
+                    url: route('projects.test-cases.show', [$project, $testCase]),
+                    dedupeKey: "tc:{$testCase->id}:assigned:{$assignee->id}:init",
+                );
+            }
 
             return $testCase;
         });

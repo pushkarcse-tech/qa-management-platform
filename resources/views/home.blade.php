@@ -44,19 +44,19 @@
                 <a href="{{ route('approvals.index') }}" class="block transition-colors hover:border-brand-200">
                     <x-ui.stat label="Tickets awaiting review" :value="$managerStats['ticketsPendingReview']" meta="Open Approval Inbox" />
                 </a>
-                <a href="{{ route('tickets.index') }}" class="block">
+                <a href="{{ route('tickets.index', ['review' => 'needs_clarification']) }}" class="block">
                     <x-ui.stat label="Needs clarification" :value="$managerStats['ticketsClarification']" meta="Returned to creator" />
                 </a>
-                <a href="{{ route('projects.index') }}" class="block">
+                <a href="{{ route('analytics.index') }}" class="block">
                     <x-ui.stat label="Pending execution reviews" :value="$managerStats['pendingExecutionReviews']" meta="Awaiting QA Manager sign-off" />
                 </a>
-                <a href="{{ route('projects.index') }}" class="block">
+                <a href="{{ route('analytics.index') }}" class="block">
                     <x-ui.stat label="Unassigned test cases" :value="$managerStats['unassignedCases']" meta="Ready for tester assignment" />
                 </a>
-                <a href="{{ route('projects.index') }}" class="block">
+                <a href="{{ route('analytics.index') }}" class="block">
                     <x-ui.stat label="Retests requested" :value="$managerStats['retestsRequested']" meta="Returned for re-execution" />
                 </a>
-                <a href="{{ route('tickets.index') }}" class="block">
+                <a href="{{ route('tickets.index', ['review' => 'approved']) }}" class="block">
                     <x-ui.stat label="Ready for final closure" :value="$managerStats['readyToClose']" meta="All test cases accepted" />
                 </a>
             </dl>
@@ -73,7 +73,7 @@
                 </div>
             </div>
             <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <a href="{{ route('tickets.index') }}" class="block">
+                <a href="{{ route('tickets.index', ['assignee' => 'me']) }}" class="block">
                     <x-ui.stat label="Assigned tickets" :value="$testerStats['assignedTickets']" meta="Active tickets assigned to me" />
                 </a>
                 <a href="{{ route('test-cases.mine') }}" class="block">
@@ -89,7 +89,7 @@
             @if ($testerStats['clarificationTickets'] > 0)
                 <x-ui.alert variant="warning">
                     You have <strong>{{ $testerStats['clarificationTickets'] }}</strong> {{ \Illuminate\Support\Str::plural('ticket', $testerStats['clarificationTickets']) }} returned for clarification.
-                    <a href="{{ route('tickets.index') }}" class="ml-1 font-medium underline">Review tickets &rarr;</a>
+                    <a href="{{ route('tickets.index', ['review' => 'needs_clarification']) }}" class="ml-1 font-medium underline">Review tickets &rarr;</a>
                 </x-ui.alert>
             @endif
         </section>

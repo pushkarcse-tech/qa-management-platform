@@ -12,6 +12,7 @@ use App\Models\TestExecution;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -94,6 +95,20 @@ final class ReviewTestExecution
                     'comment' => $cleanComment !== '' ? $cleanComment : null,
                 ],
                 actor: $actor,
+            );
+
+            $notifier = app(QaNotificationService::class);
+            $notifier->notifyUser(
+                project: $lockedCase->project,
+                recipient: User::query()->find($lockedExec->executed_by),
+                actor: $actor,
+                event: $accept ? 'execution.accepted' : 'execution.retest_requested',
+                title: $accept
+                    ? "{$lockedCase->code} #{$lockedExec->execution_no} accepted"
+                    : "Retest requested: {$lockedCase->code} #{$lockedExec->execution_no}",
+                body: $cleanComment !== '' ? $cleanComment : ($accept ? 'Your execution result was accepted.' : 'Please execute again.'),
+                url: route('projects.test-cases.show', [$lockedCase->project, $lockedCase]),
+                dedupeKey: "exec:{$lockedExec->id}:reviewed:{$newReviewStatus->value}",
             );
 
             return $lockedExec;

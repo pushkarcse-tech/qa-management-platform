@@ -20,6 +20,8 @@ class ApprovalInbox extends Component
 {
     use WithPagination;
 
+    public string $search = '';
+
     public string $projectFilter = '';
 
     public string $reviewStatusFilter = 'pending_review';
@@ -30,6 +32,11 @@ class ApprovalInbox extends Component
 
     public ?string $errorMessage = null;
 
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatingProjectFilter(): void
     {
         $this->resetPage();
@@ -37,6 +44,13 @@ class ApprovalInbox extends Component
 
     public function updatingReviewStatusFilter(): void
     {
+        $this->resetPage();
+    }
+
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'projectFilter']);
+        $this->reviewStatusFilter = 'pending_review';
         $this->resetPage();
     }
 
@@ -90,6 +104,14 @@ class ApprovalInbox extends Component
             $query->where('project_id', (int) $this->projectFilter);
         }
 
+        if (trim($this->search) !== '') {
+            $term = '%'.trim($this->search).'%';
+            $query->where(function ($sub) use ($term): void {
+                $sub->where('code', 'like', $term)
+                    ->orWhere('title', 'like', $term);
+            });
+        }
+
         if ($this->reviewStatusFilter !== 'all') {
             $query->where('review_status', $this->reviewStatusFilter);
         }
@@ -99,6 +121,7 @@ class ApprovalInbox extends Component
             'projects' => $approverProjects,
             'reviewStatuses' => TicketReviewStatus::cases(),
             'actorId' => (int) $actor->getKey(),
+            'hasActiveFilters' => $this->search !== '' || $this->projectFilter !== '' || $this->reviewStatusFilter !== 'pending_review',
         ]);
     }
 }

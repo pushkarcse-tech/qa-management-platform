@@ -24,6 +24,12 @@
             <p class="text-xs text-slate-500 tabular-nums">{{ $tickets->total() }} {{ \Illuminate\Support\Str::plural('ticket', $tickets->total()) }}</p>
         </x-slot:header>
         <x-slot:actions>
+            <input
+                type="search"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Search code or title..."
+                class="w-full rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:w-44"
+            >
             <select
                 wire:model.live="projectFilter"
                 class="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
@@ -42,6 +48,9 @@
                 @endforeach
                 <option value="all">All review statuses</option>
             </select>
+            @if ($hasActiveFilters)
+                <x-ui.button variant="ghost" size="xs" wire:click="resetFilters">Reset</x-ui.button>
+            @endif
         </x-slot:actions>
 
         <div class="overflow-x-auto">

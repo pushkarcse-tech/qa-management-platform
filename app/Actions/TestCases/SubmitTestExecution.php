@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
 use App\Services\Content\RichTextSanitizer;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -114,6 +115,17 @@ final class SubmitTestExecution
                     'result' => $enumResult->value,
                 ],
                 actor: $actor,
+            );
+
+            app(QaNotificationService::class)->notifyMembersWithPermission(
+                project: $lockedCase->project,
+                permission: PermissionKey::TEST_EXECUTION_REVIEW,
+                actor: $actor,
+                event: 'execution.awaiting_review',
+                title: "Execution ready for review: {$lockedCase->code} #{$nextNo}",
+                body: "{$actor->name} submitted {$enumResult->label()} on \"{$lockedCase->title}\".",
+                url: route('projects.test-cases.show', [$lockedCase->project, $lockedCase]),
+                dedupePrefix: "exec:{$execution->id}:submitted",
             );
 
             return $execution;

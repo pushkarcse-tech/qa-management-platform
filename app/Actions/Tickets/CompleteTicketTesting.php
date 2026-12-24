@@ -10,6 +10,7 @@ use App\Models\Ticket;
 use App\Models\TicketApproval;
 use App\Models\User;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use App\Services\Tickets\TicketStateMachine;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -82,7 +83,7 @@ final class CompleteTicketTesting
                 metadata: ['accepted_test_cases' => $cases->count()],
             );
 
-            TicketApproval::query()->create([
+            $approval = TicketApproval::query()->create([
                 'project_id' => $closed->project_id,
                 'ticket_id' => $closed->getKey(),
                 'decision_type' => TicketApproval::TYPE_FINAL_COMPLETION,
@@ -92,6 +93,21 @@ final class CompleteTicketTesting
                 'decided_at' => now(),
                 'created_at' => now(),
             ]);
+
+            $notifier = app(QaNotificationService::class);
+            $url = route('projects.tickets.show', [$closed->project, $closed]);
+            foreach (array_unique(array_filter([$closed->raised_by, $closed->current_assignee_id])) as $uid) {
+                $notifier->notifyUser(
+                    project: $closed->project,
+                    recipient: User::query()->find($uid),
+                    actor: $actor,
+                    event: 'ticket.closed',
+                    title: "{$closed->code} approved and closed",
+                    body: $cleanComment,
+                    url: $url,
+                    dedupeKey: "ticket:{$closed->id}:closed:{$approval->id}:u{$uid}",
+                );
+            }
 
             return $closed;
         });

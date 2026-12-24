@@ -10,6 +10,7 @@ use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -109,6 +110,20 @@ final class ReviewTicket
                     'comment' => $cleanComment !== '' ? $cleanComment : null,
                 ],
                 actor: $actor,
+            );
+
+            $notifier = app(QaNotificationService::class);
+            $url = route('projects.tickets.show', [$locked->project, $locked]);
+            $recipient = User::query()->find($locked->raised_by);
+            $notifier->notifyUser(
+                project: $locked->project,
+                recipient: $recipient,
+                actor: $actor,
+                event: "ticket.review_{$decision}",
+                title: "{$locked->code} — {$newReviewStatus->label()}",
+                body: $cleanComment !== '' ? $cleanComment : "{$actor->name} marked {$locked->code} as {$newReviewStatus->label()}.",
+                url: $url,
+                dedupeKey: "ticket:{$locked->id}:review:{$decision}:".now()->format('YmdHisv'),
             );
 
             return $locked;

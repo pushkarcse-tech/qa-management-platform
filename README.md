@@ -4,7 +4,7 @@ Internal web application for QA teams, developers, project managers, and adminis
 
 ## Status
 
-**Current phase:** QA Management Platform — Batches 5 & 6 implemented on `feature/phase-1-foundation-identity` (**75/75 PHPUnit tests, 624 assertions passing**, **24/24 Batch 5/6 headless Brave/Chromium browser checks + 89/89 stabilization checks passing**, MySQL 8.0.40 verified, Pint passing, Vite 8 build passing).
+**Current phase:** QA Management Platform — **Complete & Ready for Deployment Preparation** on `feature/phase-1-foundation-identity` (**78/78 PHPUnit tests, 668 assertions passing**, **MySQL 8.0.40 verified**, **headless Brave/Chromium CDP browser QA passing with 0 console errors & 0 5xx**, Pint passing, Vite 8 build passing).
 
 Implemented across Phases 1–3 & QA Restructuring (Stages 1–4):
 - **Laravel Fortify** (`v1.45.0`) email/password login, password reset, profile/password update, login throttling, session invalidation (120-min idle timeout, 12-char min password, **no public registration**, **no mandatory 2FA**).
@@ -19,6 +19,7 @@ Implemented across Phases 1–3 & QA Restructuring (Stages 1–4):
 - **Role-Aware Dashboards & Navigation:** Real-data QA Manager Overview, QA Tester Workspace, admin cards, sidebar `Approvals`, `Project Chat` (live unread badge), `Analytics`, and project `Attachments`/`Releases`/`Chat` links.
 - **Evidence Management & Rich Text (Batch 5 — D-16b / D-17):** Centralized private `attachments` system (`storage/app/private`, UUID filenames, server-side `finfo` MIME validation, download-only ZIP, `nosniff` + CSP sandbox headers, append-only archival) supporting Projects (20×25 MB), Tickets (5×20 MB), Test Executions (5×20 MB, independent per run/retest), and Releases (10×25 MB). Tiptap rich-text editor with mandatory server-side `symfony/html-sanitizer` (`v8.2.2`) allowlist sanitization and plain-text backward compatibility.
 - **Release Management & QA Analytics (Batch 6):** Project-scoped `releases`, `release_status_history`, and `release_tickets` (`draft` → `planned` → `in_progress` → `ready_for_release` → `released`/`cancelled`), real-data `ReleaseReadinessService`, Release Artifacts reusing Batch 5 attachments, pure SQL-aggregated QA Manager & QA Tester Analytics (`/analytics`), pure-CSS charts, and audited formula-safe streaming CSV exports (`/analytics/export/{report}`).
+- **In-App Notifications & Search/Filter Polish (Final Mission):** Database-backed `notifications` table (`dedupe_key` idempotency, `DB::afterCommit` dispatch, `D-26` immediate project/member revocation, zero chat-body leakage), live header `NotificationBell` (with instant Livewire event sync + `wire:poll.15s.visible`), `/notifications` inbox (`All`/`Unread`, mark read/all read), URL-synced deep-link filters + allowlisted sorting on `TicketIndex`, and search/reset across `MyTestCases` and `ApprovalInbox`.
 
 Only deferred post-v1 items (`D-HOST`, `D-PUSH`, `D-CHAT-V2`, `D-MFA`) and open planning items (`D-18 (SLA)`, `D-19`–`D-22`) remain.
 

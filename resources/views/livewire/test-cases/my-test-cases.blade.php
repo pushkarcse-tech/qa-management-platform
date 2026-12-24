@@ -5,6 +5,12 @@
             <p class="text-xs text-slate-500 tabular-nums">{{ $testCases->total() }} {{ \Illuminate\Support\Str::plural('case', $testCases->total()) }}</p>
         </x-slot:header>
         <x-slot:actions>
+            <input
+                type="search"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Search code or title..."
+                class="w-full rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:w-48"
+            >
             <select
                 wire:model.live="statusFilter"
                 class="rounded-md border border-line-strong bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
@@ -14,6 +20,9 @@
                     <option value="{{ $status->value }}">{{ $status->label() }}</option>
                 @endforeach
             </select>
+            @if ($hasActiveFilters)
+                <x-ui.button variant="ghost" size="xs" wire:click="resetFilters">Reset</x-ui.button>
+            @endif
         </x-slot:actions>
 
         <div class="overflow-x-auto">

@@ -9,6 +9,7 @@ use App\Models\TestCaseHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -85,6 +86,19 @@ final class AssignTestCase
                 newValues: ['assigned_tester_id' => $toId, 'reason' => $cleanReason],
                 actor: $actor,
             );
+
+            if ($tester !== null) {
+                app(QaNotificationService::class)->notifyUser(
+                    project: $locked->project,
+                    recipient: $tester,
+                    actor: $actor,
+                    event: 'test_case.reassigned',
+                    title: "Test case assigned: {$locked->code}",
+                    body: $cleanReason ?? $locked->title,
+                    url: route('projects.test-cases.show', [$locked->project, $locked]),
+                    dedupeKey: "tc:{$locked->id}:assigned:{$tester->id}:".now()->format('YmdHisv'),
+                );
+            }
 
             return $locked;
         });

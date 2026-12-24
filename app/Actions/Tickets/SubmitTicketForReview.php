@@ -9,6 +9,7 @@ use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Notifications\QaNotificationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -64,6 +65,17 @@ final class SubmitTicketForReview
                 oldValues: ['review_status' => TicketReviewStatus::NEEDS_CLARIFICATION->value],
                 newValues: ['review_status' => TicketReviewStatus::PENDING_REVIEW->value, 'comment' => $cleanComment],
                 actor: $actor,
+            );
+
+            app(QaNotificationService::class)->notifyMembersWithPermission(
+                project: $locked->project,
+                permission: PermissionKey::TICKET_APPROVE,
+                actor: $actor,
+                event: 'ticket.resubmitted_for_review',
+                title: "Ticket {$locked->code} resubmitted for review",
+                body: $cleanComment,
+                url: route('projects.tickets.show', [$locked->project, $locked]),
+                dedupePrefix: "ticket:{$locked->id}:resubmit:".now()->format('YmdHisv'),
             );
 
             return $locked;

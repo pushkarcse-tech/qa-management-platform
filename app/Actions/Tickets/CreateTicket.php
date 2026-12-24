@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
 use App\Services\Content\RichTextSanitizer;
+use App\Services\Notifications\QaNotificationService;
 use App\Services\Tickets\TicketStateMachine;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -153,6 +154,33 @@ final class CreateTicket
                 ],
                 actor: $actor,
             );
+
+            $notifier = app(QaNotificationService::class);
+            $url = route('projects.tickets.show', [$project, $ticket]);
+
+            $notifier->notifyMembersWithPermission(
+                project: $project,
+                permission: PermissionKey::TICKET_APPROVE,
+                actor: $actor,
+                event: 'ticket.submitted_for_review',
+                title: "Ticket {$ticket->code} awaiting review",
+                body: "{$actor->name} raised \"{$ticket->title}\".",
+                url: $url,
+                dedupePrefix: "ticket:{$ticket->id}:review:initial",
+            );
+
+            if ($assignee !== null) {
+                $notifier->notifyUser(
+                    project: $project,
+                    recipient: $assignee,
+                    actor: $actor,
+                    event: 'ticket.assigned',
+                    title: "Assigned to {$ticket->code}",
+                    body: $ticket->title,
+                    url: $url,
+                    dedupeKey: "ticket:{$ticket->id}:assigned:{$assignee->id}:init",
+                );
+            }
 
             return $ticket;
         });
