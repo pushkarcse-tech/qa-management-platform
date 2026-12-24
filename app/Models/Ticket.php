@@ -107,4 +107,12 @@ class Ticket extends Model
     {
         return $this->hasMany(TicketApproval::class)->orderByDesc('decided_at')->orderByDesc('id');
     }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'attachable_id')
+            ->where('attachable_type', Attachment::TYPE_TICKET)
+            ->whereNull('archived_at')
+            ->orderByDesc('id');
+    }
 }

@@ -12,6 +12,7 @@ use App\Models\TicketStatusHistory;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Content\RichTextSanitizer;
 use App\Services\Tickets\TicketStateMachine;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ final class CreateTicket
         private readonly PermissionScopeService $scopeService,
         private readonly TicketStateMachine $stateMachine,
         private readonly AuditLogger $auditLogger,
+        private readonly RichTextSanitizer $sanitizer,
     ) {}
 
     /**
@@ -38,9 +40,11 @@ final class CreateTicket
 
         $projectId = (int) $project->getKey();
 
+        $cleanDescription = $this->sanitizer->sanitize((string) ($data['description'] ?? ''));
+
         $validated = Validator::make([
             'title' => trim((string) ($data['title'] ?? '')),
-            'description' => trim((string) ($data['description'] ?? '')),
+            'description' => $cleanDescription,
             'module_id' => ! empty($data['module_id']) ? (int) $data['module_id'] : null,
             'severity_id' => ! empty($data['severity_id']) ? (int) $data['severity_id'] : null,
             'priority_id' => ! empty($data['priority_id']) ? (int) $data['priority_id'] : null,

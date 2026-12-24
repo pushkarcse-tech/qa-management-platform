@@ -8,6 +8,7 @@ use App\Models\TicketComment;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Content\RichTextSanitizer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -17,6 +18,7 @@ final class AddTicketComment
     public function __construct(
         private readonly PermissionScopeService $scopeService,
         private readonly AuditLogger $auditLogger,
+        private readonly RichTextSanitizer $sanitizer,
     ) {}
 
     public function handle(User $actor, Ticket $ticket, string $body): TicketComment
@@ -25,8 +27,10 @@ final class AddTicketComment
             throw new AuthorizationException('You are not authorized to comment on this ticket.');
         }
 
-        $validated = Validator::make(['body' => trim($body)], [
-            'body' => ['required', 'string', 'max:5000'],
+        $cleanBody = $this->sanitizer->sanitize($body);
+
+        $validated = Validator::make(['body' => $cleanBody], [
+            'body' => ['required', 'string', 'max:10000'],
         ])->validate();
 
         return DB::transaction(function () use ($actor, $ticket, $validated): TicketComment {

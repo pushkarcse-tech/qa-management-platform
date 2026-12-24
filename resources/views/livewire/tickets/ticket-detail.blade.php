@@ -27,7 +27,7 @@
                 <x-slot:header>
                     <h3 class="text-sm font-semibold text-slate-900">Description</h3>
                 </x-slot:header>
-                <div class="whitespace-pre-line text-sm leading-relaxed text-slate-700">{{ $ticket->description }}</div>
+                <div class="qa-prose text-sm leading-relaxed text-slate-700">{!! app(\App\Services\Content\RichTextSanitizer::class)->renderHtml($ticket->description) !!}</div>
                 @if (! $ticket->status->allowsCoreFieldEdits())
                     <x-slot:footer>
                         <p class="text-xs text-slate-500">Core reproduction fields are locked in <strong>{{ $ticket->status->label() }}</strong> state (D-07).</p>
@@ -228,6 +228,17 @@
                 </div>
             </x-ui.card>
 
+            {{-- Ticket Evidence / Attachments (D-16b) --}}
+            @if (app(\App\Services\Authorization\PermissionScopeService::class)->hasActiveProjectPermission(auth()->user(), $project, \App\Enums\PermissionKey::TICKET_ATTACHMENT_DOWNLOAD))
+                <livewire:attachments.attachment-manager
+                    :project="$project"
+                    :attachable-type="\App\Models\Attachment::TYPE_TICKET"
+                    :attachable-id="$ticket->id"
+                    heading="Ticket Evidence &amp; Attachments"
+                    :key="'ticket-attachments-'.$ticket->id"
+                />
+            @endif
+
             {{-- Comments --}}
             <x-ui.card>
                 <x-slot:header>
@@ -242,7 +253,7 @@
                                 <span class="font-medium text-slate-900">{{ $comment->author?->name ?? 'User' }}</span>
                                 <span class="tabular-nums text-slate-500">{{ $comment->created_at?->setTimezone($project->timezone)->format('d M Y, H:i') }}</span>
                             </div>
-                            <div class="mt-1.5 whitespace-pre-line text-sm text-slate-700">{{ $comment->body }}</div>
+                            <div class="qa-prose mt-1.5 text-sm text-slate-700">{!! app(\App\Services\Content\RichTextSanitizer::class)->renderHtml($comment->body) !!}</div>
                         </div>
                     @empty
                         <p class="text-xs text-slate-500">No comments yet.</p>
@@ -250,11 +261,12 @@
 
                     @can('comment', $ticket)
                         <form wire:submit="postComment" class="space-y-2 border-t border-line pt-4">
-                            <x-ui.textarea
+                            <x-ui.rich-text
                                 label="Add a comment"
-                                wire:model="commentBody"
-                                rows="2"
+                                model="commentBody"
+                                :initial="$commentBody"
                                 placeholder="Write an update..."
+                                min-height="80px"
                                 :error="$errors->first('commentBody')"
                             />
                             <x-ui.button type="submit" variant="secondary" size="sm" wire:loading.attr="disabled">Post comment</x-ui.button>

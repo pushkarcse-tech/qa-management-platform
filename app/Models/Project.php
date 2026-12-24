@@ -101,6 +101,15 @@ class Project extends Model
         return $this->hasMany(TestCase::class);
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class)
+            ->where('attachable_type', Attachment::TYPE_PROJECT)
+            ->where('attachable_id', $this->getKey())
+            ->whereNull('archived_at')
+            ->orderByDesc('id');
+    }
+
     public function hasActiveMember(User $user): bool
     {
         if (! $user->is_active) {

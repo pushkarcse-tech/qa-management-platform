@@ -5,6 +5,7 @@ use App\Enums\TestCaseStatus;
 use App\Enums\TestExecutionReviewStatus;
 use App\Enums\TicketReviewStatus;
 use App\Enums\TicketStatus;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Models\AuditLog;
 use App\Models\Project;
@@ -164,6 +165,11 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->whereNumber('project')
             ->name('chat');
 
+        Route::get('/{project}/attachments', fn (Project $project) => view('projects.attachments', ['project' => $project]))
+            ->whereNumber('project')
+            ->can('view', 'project')
+            ->name('attachments');
+
         Route::prefix('/{project}/tickets')->name('tickets.')->scopeBindings()->group(function (): void {
             Route::get('/', fn (Project $project) => view('tickets.index', ['project' => $project]))
                 ->whereNumber('project')
@@ -228,6 +234,14 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
         return view('chat.index', ['channels' => $channels]);
     })->name('chat.index');
+
+    Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
+        ->whereNumber('attachment')
+        ->name('attachments.download');
+
+    Route::get('/attachments/{attachment}/preview', [AttachmentController::class, 'preview'])
+        ->whereNumber('attachment')
+        ->name('attachments.preview');
 
     Route::view('/account/profile', 'account.profile')->name('account.profile');
 

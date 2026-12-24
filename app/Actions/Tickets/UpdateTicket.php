@@ -7,6 +7,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Content\RichTextSanitizer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -18,6 +19,7 @@ final class UpdateTicket
     public function __construct(
         private readonly PermissionScopeService $scopeService,
         private readonly AuditLogger $auditLogger,
+        private readonly RichTextSanitizer $sanitizer,
     ) {}
 
     /**
@@ -40,9 +42,11 @@ final class UpdateTicket
 
         $projectId = (int) $project->getKey();
 
+        $cleanDescription = $this->sanitizer->sanitize((string) ($data['description'] ?? ''));
+
         $validated = Validator::make([
             'title' => trim((string) ($data['title'] ?? '')),
-            'description' => trim((string) ($data['description'] ?? '')),
+            'description' => $cleanDescription,
             'module_id' => ! empty($data['module_id']) ? (int) $data['module_id'] : null,
             'severity_id' => ! empty($data['severity_id']) ? (int) $data['severity_id'] : null,
             'priority_id' => ! empty($data['priority_id']) ? (int) $data['priority_id'] : null,

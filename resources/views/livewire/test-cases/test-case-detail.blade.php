@@ -63,16 +63,18 @@
                             </x-ui.select>
                         </div>
 
-                        <x-ui.textarea
+                        <x-ui.rich-text
                             label="Observations (mandatory for Fail or Blocked)"
-                            wire:model="executionObservations"
-                            rows="3"
+                            model="executionObservations"
+                            :initial="$executionObservations"
                             placeholder="Record observed behavior, steps performed, or blocker details..."
+                            min-height="95px"
                         />
 
                         <div>
                             <x-ui.button type="submit" size="sm" wire:loading.attr="disabled">Submit execution</x-ui.button>
                         </div>
+                        <p class="text-[11px] text-slate-400">After submitting, attach screenshots, recordings, or logs directly to that execution record below.</p>
                     </form>
                 </x-ui.card>
             @endcan
@@ -98,7 +100,18 @@
                             </div>
 
                             @if ($execution->observations)
-                                <p class="whitespace-pre-line text-slate-700">{{ $execution->observations }}</p>
+                                <div class="qa-prose text-slate-700">{!! app(\App\Services\Content\RichTextSanitizer::class)->renderHtml($execution->observations) !!}</div>
+                            @endif
+
+                            @if (app(\App\Policies\AttachmentPolicy::class)->canViewOwner(auth()->user(), $project, \App\Models\Attachment::TYPE_TEST_EXECUTION, $execution))
+                                <livewire:attachments.attachment-manager
+                                    :project="$project"
+                                    :attachable-type="\App\Models\Attachment::TYPE_TEST_EXECUTION"
+                                    :attachable-id="$execution->id"
+                                    :heading="'Execution #'.$execution->execution_no.' Evidence'"
+                                    :compact="true"
+                                    :key="'exec-attachments-'.$execution->id"
+                                />
                             @endif
 
                             @if ($execution->reviewer)

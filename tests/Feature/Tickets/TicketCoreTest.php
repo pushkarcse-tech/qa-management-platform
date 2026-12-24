@@ -329,13 +329,15 @@ class TicketCoreTest extends TestCase
             $this->assertTrue(true);
         }
 
-        // Comment escapes XSS payloads safely on render
-        app(AddTicketComment::class)->handle($this->qa, $ticket, '<script>alert("xss")</script>');
+        // Comment strips XSS payloads server-side via RichTextSanitizer (D-17) while preserving safe formatting
+        $savedComment = app(AddTicketComment::class)->handle($this->qa, $ticket, '<p>Safe <strong>note</strong></p><script>alert("xss")</script>');
+        $this->assertStringNotContainsString('<script', $savedComment->body);
         $this->actingAs($this->dev)
             ->get(route('projects.tickets.show', [$this->projectA, $ticket]))
             ->assertOk()
             ->assertDontSee('<script>alert("xss")</script>', false)
-            ->assertSee('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;', false);
+            ->assertDontSee('alert("xss")', false)
+            ->assertSee('<strong>note</strong>', false);
 
         // Ticket & status history are append-only / non-deletable
         try {

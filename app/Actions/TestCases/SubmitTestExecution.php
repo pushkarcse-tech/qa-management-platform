@@ -12,6 +12,7 @@ use App\Models\TestExecution;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Content\RichTextSanitizer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -23,6 +24,7 @@ final class SubmitTestExecution
     public function __construct(
         private readonly PermissionScopeService $scopeService,
         private readonly AuditLogger $auditLogger,
+        private readonly RichTextSanitizer $sanitizer,
     ) {}
 
     public function handle(User $actor, TestCase $testCase, string $result, ?string $observations = null): TestExecution
@@ -37,12 +39,14 @@ final class SubmitTestExecution
             throw new AuthorizationException('You can only execute test cases assigned to you.');
         }
 
+        $cleanObs = $this->sanitizer->sanitize($observations);
+
         $validated = Validator::make([
             'result' => strtolower(trim($result)),
-            'observations' => $observations !== null ? trim($observations) : '',
+            'observations' => $cleanObs,
         ], [
             'result' => ['required', Rule::in(array_map(static fn (TestExecutionResult $r): string => $r->value, TestExecutionResult::cases()))],
-            'observations' => ['nullable', 'string', 'max:10000'],
+            'observations' => ['nullable', 'string', 'max:15000'],
         ])->validate();
 
         $enumResult = TestExecutionResult::from($validated['result']);
@@ -89,11 +93,13 @@ final class SubmitTestExecution
 
             $lockedCase->forceFill(['status' => $caseStatus])->save();
 
+            $plainSummary = trim(html_entity_decode(strip_tags($cleanObservations), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
             TestCaseHistory::query()->create([
                 'test_case_id' => $lockedCase->getKey(),
                 'event_type' => 'execution_submitted',
                 'actor_id' => $actor->getKey(),
-                'comment' => "Execution #{$nextNo}: {$enumResult->label()}".($cleanObservations !== '' ? " — {$cleanObservations}" : ''),
+                'comment' => "Execution #{$nextNo}: {$enumResult->label()}".($plainSummary !== '' ? " — {$plainSummary}" : ''),
                 'metadata' => ['execution_id' => $execution->getKey(), 'result' => $enumResult->value],
                 'created_at' => $now,
             ]);

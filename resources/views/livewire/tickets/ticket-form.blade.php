@@ -2,7 +2,7 @@
     <x-slot:header>
         <h3 class="text-sm font-semibold text-slate-900">{{ $isEditing ? 'Update Ticket Details' : 'Ticket Details' }}</h3>
         <p class="text-xs text-slate-500">
-            Include steps to reproduce, expected result, and actual result. Plain text is stored safely (rich-text editor and attachments are deferred per scope).
+            Include steps to reproduce, expected result, and actual result. Rich text is sanitized server-side (D-17). Evidence attachments can be added after saving.
         </p>
     </x-slot:header>
 
@@ -18,13 +18,12 @@
             :error="$errors->first('title')"
         />
 
-        <x-ui.textarea
+        <x-ui.rich-text
             label="Description (Steps to reproduce, Expected vs Actual)"
-            id="description"
-            wire:model="description"
-            rows="6"
-            placeholder="1. Go to...&#10;2. Click...&#10;Expected: ...&#10;Actual: ..."
-            required
+            model="description"
+            :initial="$description"
+            placeholder="1. Go to... 2. Click... Expected vs Actual..."
+            min-height="150px"
             :error="$errors->first('description')"
         />
 

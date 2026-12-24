@@ -7,6 +7,7 @@ use App\Enums\TestExecutionReviewStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
 #[Fillable([
@@ -65,6 +66,14 @@ class TestExecution extends Model
     public function reviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class, 'attachable_id')
+            ->where('attachable_type', Attachment::TYPE_TEST_EXECUTION)
+            ->whereNull('archived_at')
+            ->orderByDesc('id');
     }
 
     public function isPendingReview(): bool
