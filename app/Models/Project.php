@@ -91,6 +91,11 @@ class Project extends Model
         return $this->hasMany(ProjectEnvironment::class)->orderBy('sort_order')->orderBy('name');
     }
 
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
     public function hasActiveMember(User $user): bool
     {
         if (! $user->is_active) {

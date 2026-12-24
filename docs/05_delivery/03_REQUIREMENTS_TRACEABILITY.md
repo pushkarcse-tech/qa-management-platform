@@ -8,7 +8,7 @@
 | 5.2 | Dynamic RBAC | Architecture; security | Phase 1–2 implemented: `PermissionIsolationTest`, `ProjectMembershipAndMatrixTest` |
 | 5.3 | Projects | Data model; roadmap | Phase 2 implemented: `ProjectManagementTest`, `ProjectMembershipAndMatrixTest` |
 | 5.4 | Chat | Architecture; security | Channel/membership tests |
-| 5.5 | Tickets | Architecture; data model | Lifecycle journey tests |
+| 5.5 | Tickets | Architecture; data model | Phase 3 core implemented: `TicketCoreTest` (attachments & rich-text held out of pass) |
 | 5.6 | Approval hierarchy | Architecture; gap analysis | Workflow mode/version tests |
 | 5.7 | Notifications | Architecture; roadmap | Recipient/delivery tests |
 | 5.8 | Release notes | Data model; roadmap | Publish/link tests |

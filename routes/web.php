@@ -4,6 +4,7 @@ use App\Http\Controllers\InvitationAcceptanceController;
 use App\Models\AuditLog;
 use App\Models\Project;
 use App\Models\ProjectMember;
+use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Authorization\PermissionScopeService;
@@ -86,7 +87,31 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->whereNumber('project')
             ->can('manageMembers', 'project')
             ->name('members');
+
+        Route::prefix('/{project}/tickets')->name('tickets.')->scopeBindings()->group(function (): void {
+            Route::get('/', fn (Project $project) => view('tickets.index', ['project' => $project]))
+                ->whereNumber('project')
+                ->can('viewAny', [Ticket::class, 'project'])
+                ->name('index');
+
+            Route::get('/create', fn (Project $project) => view('tickets.create', ['project' => $project]))
+                ->whereNumber('project')
+                ->can('create', [Ticket::class, 'project'])
+                ->name('create');
+
+            Route::get('/{ticket}', fn (Project $project, Ticket $ticket) => view('tickets.show', ['project' => $project, 'ticket' => $ticket]))
+                ->whereNumber(['project', 'ticket'])
+                ->can('view', 'ticket')
+                ->name('show');
+
+            Route::get('/{ticket}/edit', fn (Project $project, Ticket $ticket) => view('tickets.edit', ['project' => $project, 'ticket' => $ticket]))
+                ->whereNumber(['project', 'ticket'])
+                ->can('update', 'ticket')
+                ->name('edit');
+        });
     });
+
+    Route::view('/tickets', 'tickets.all')->name('tickets.index');
 
     Route::view('/account/profile', 'account.profile')->name('account.profile');
 

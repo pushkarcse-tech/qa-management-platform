@@ -109,6 +109,6 @@ Build a distinct, coherent product UI rather than a generic AI dashboard. Define
 - Do not commit secrets, user data, generated private uploads or local database dumps.
 
 ## Current phase status
-Phase 0 (decisions, docs reconciliation, Laravel 13 scaffold), **Phase 1 (Foundation & Identity)**, **UI/UX Redesign (Milestone 1)**, and **Phase 2 (Projects & Scoped Access)** are complete on `feature/phase-1-foundation-identity`.
+Phase 0, **Phase 1 (Foundation & Identity)**, **UI/UX Redesign**, **Phase 2 (Projects & Scoped Access)** (+ acceptance fixes `2ab3b4c`), and **Phase 3 (Ticket Core)** are complete on `feature/phase-1-foundation-identity`.
 
-Do **not** begin Phase 3 (Ticket Core) without explicit owner approval. Keep `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` open, and keep `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` deferred.
+Attachments (`D-16b`) and Tiptap rich-text (`D-17`) were held out of the Phase 3 core pass per owner scope. Do **not** begin Phase 4 (Approval Engine), Phase 5 (Chat), Releases, or Analytics without explicit owner approval. Keep `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` open, and keep `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` deferred.

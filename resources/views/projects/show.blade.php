@@ -9,6 +9,9 @@
             @else
                 <x-ui.badge variant="success" dot>Active</x-ui.badge>
             @endif
+            @can('viewAny', [\App\Models\Ticket::class, $project])
+                <x-ui.button size="sm" :href="route('projects.tickets.index', $project)">Tickets</x-ui.button>
+            @endcan
             @if ($canUpdate)
                 <x-ui.button variant="secondary" size="sm" :href="route('projects.settings', $project)">Settings</x-ui.button>
             @endif

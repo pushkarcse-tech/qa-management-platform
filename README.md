@@ -4,7 +4,7 @@ Internal web application for QA teams, developers, project managers, and adminis
 
 ## Status
 
-**Current phase:** Phase 2 — Projects & Scoped Access + UI/UX Redesign implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 3).
+**Current phase:** Phase 3 — Ticket Core implemented on `feature/phase-1-foundation-identity` (awaiting owner review; attachments & rich-text editor held for separate approval).
 
 Implemented in Phase 1:
 - **Laravel Fortify** (`v1.45.0`) email/password login, password reset, profile/password update, login throttling, session invalidation (120-min idle timeout, 12-char min password, **no public registration**, **no mandatory 2FA**).

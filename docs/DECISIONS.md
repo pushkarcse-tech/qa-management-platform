@@ -3,7 +3,7 @@
 **Project:** QA Bug Ticketing & Collaboration System  
 **Repository path:** `~/Downloads/qa-bug-collaboration`  
 **Last updated:** 2026-12-24  
-**Phase:** Phase 2 implemented on `feature/phase-1-foundation-identity` (awaiting owner review before Phase 3)
+**Phase:** Phase 3 (Ticket Core) implemented on `feature/phase-1-foundation-identity` (awaiting owner review; attachments & Tiptap rich text held out of this pass)
 
 This file is the single source of truth for owner-confirmed decisions, deferred items, and decisions still awaiting approval before later phases.
 
@@ -116,5 +116,10 @@ Reconciled stale references across the copied project pack under `docs/` without
 ### Phase 2 & UI Redesign Implementation Note (2026-12-24)
 
 - **Milestone 1 (`09294ae`):** Light-theme enterprise SaaS design system (`resources/css/app.css`, 11 reusable Blade UI components under `resources/views/components/ui/`), responsive sidebar/header shell, and full redesign of auth, dashboard, account, user management, roles, and audit log screens.
-- **Milestone 2 (Phase 2):** Implemented `projects`, `project_members`, `project_modules`, `project_severities`, `project_priorities`, `project_environments` (`InnoDB`, `utf8mb4_unicode_ci`, `RESTRICT` FKs), archive-only `Project` model (`D-25`), D-18 default seeding, scoped project CRUD/taxonomy/membership actions, `ProjectPolicy`, `PermissionScopeService::hasActiveProjectPermission()`, and interactive D-05-guarded Permission Matrix UI (`/admin/roles`).
-- `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` remain open; `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` remain deferred.
+- **Milestone 2 (Phase 2, `99b29ec`):** Implemented `projects`, `project_members`, `project_modules`, `project_severities`, `project_priorities`, `project_environments` (`InnoDB`, `utf8mb4_unicode_ci`, `RESTRICT` FKs), archive-only `Project` model (`D-25`), D-18 default seeding, scoped project CRUD/taxonomy/membership actions, `ProjectPolicy`, `PermissionScopeService::hasActiveProjectPermission()`, and interactive D-05-guarded Permission Matrix UI (`/admin/roles`).
+
+### Phase 2 Acceptance Fixes & Phase 3 Ticket Core Note (2026-12-24)
+
+- **Milestone 1 (`2ab3b4c`):** Appended `EnsureUserIsActive` to the `web` middleware group (covering Fortify profile/password endpoints), rotated `remember_token` in `ResetUserPassword`, added operation context to `project.create` bypass audit log, and tightened `ProjectIndex` metadata listing so `project.create`-only global roles cannot enumerate non-member projects.
+- **Milestone 2 (Phase 3 Ticket Core):** Implemented `project_ticket_counters`, `tickets`, `ticket_assignments`, `ticket_status_history` (append-only), `ticket_validations`, `ticket_reverifications` (`D-10`), and `ticket_comments` with `TicketStateMachine` (`D-STATE` explicit `picked`, `D-07` no `draft` + edit lock, `D-08b` `closed_invalid` reopen + cycle-time exclusion), `TicketPolicy` (strict active membership + scoped permissions, zero `D-05` bypass for ticket content), scoped route bindings, and Livewire UI (`/tickets`, `/projects/{project}/tickets/*`).
+- **Held out of this pass per prompt instructions:** ticket file attachments (`D-16b`) and Tiptap rich-text editor (`D-17`); Phase 4 workflows, Phase 5 chat, releases, and analytics remain unstarted.

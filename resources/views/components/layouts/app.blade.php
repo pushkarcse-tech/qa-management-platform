@@ -90,12 +90,25 @@
                     @if ($hasProjectsRoute)
                         <a
                             href="{{ route('projects.index') }}"
-                            class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('projects.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+                            class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('projects.index', 'projects.create', 'projects.show', 'projects.settings', 'projects.members') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
                         >
-                            <svg class="h-4 w-4 shrink-0 {{ request()->routeIs('projects.*') ? 'text-brand-600' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg class="h-4 w-4 shrink-0 {{ request()->routeIs('projects.index', 'projects.create', 'projects.show', 'projects.settings', 'projects.members') ? 'text-brand-600' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
                             </svg>
                             <span>Projects</span>
+                        </a>
+                    @endif
+
+                    @if (\Illuminate\Support\Facades\Route::has('tickets.index'))
+                        <a
+                            href="{{ route('tickets.index') }}"
+                            class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('tickets.*', 'projects.tickets.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+                        >
+                            <svg class="h-4 w-4 shrink-0 {{ request()->routeIs('tickets.*', 'projects.tickets.*') ? 'text-brand-600' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 20h9" />
+                                <path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z" />
+                            </svg>
+                            <span>Tickets</span>
                         </a>
                     @endif
                 </div>
