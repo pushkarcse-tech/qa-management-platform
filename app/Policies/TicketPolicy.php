@@ -139,6 +139,14 @@ class TicketPolicy
             && $this->scopeService->hasActiveProjectPermission($user, $ticket->project, PermissionKey::TICKET_COMMENT);
     }
 
+    public function closeCompleted(User $user, Ticket $ticket): bool
+    {
+        return ! $ticket->project->isArchived()
+            && ! $ticket->status->isTerminal()
+            && in_array($ticket->status, [TicketStatus::OPEN, TicketStatus::REOPENED, TicketStatus::REVERIFICATION], true)
+            && $this->scopeService->hasActiveProjectPermission($user, $ticket->project, PermissionKey::TICKET_CLOSE);
+    }
+
     public function delete(User $user, Ticket $ticket): bool
     {
         return false;

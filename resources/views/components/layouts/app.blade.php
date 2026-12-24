@@ -111,6 +111,19 @@
                             <span>Tickets</span>
                         </a>
                     @endif
+
+                    @if (\Illuminate\Support\Facades\Route::has('test-cases.mine'))
+                        <a
+                            href="{{ route('test-cases.mine') }}"
+                            class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('test-cases.mine', 'projects.test-cases.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+                        >
+                            <svg class="h-4 w-4 shrink-0 {{ request()->routeIs('test-cases.mine', 'projects.test-cases.*') ? 'text-brand-600' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M9 11l3 3L22 4" />
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                            </svg>
+                            <span>My Test Cases</span>
+                        </a>
+                    @endif
                 </div>
 
                 @if ($navCanUsers || $navCanRoles || $navCanAudit)

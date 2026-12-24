@@ -3,7 +3,7 @@
 **Project:** QA Bug Ticketing & Collaboration System  
 **Repository path:** `~/Downloads/qa-bug-collaboration`  
 **Last updated:** 2026-12-24  
-**Phase:** Phase 3 (Ticket Core) implemented on `feature/phase-1-foundation-identity` (awaiting owner review; attachments & Tiptap rich text held out of this pass)
+**Phase:** Batch 1 (Phases A–D: QA Manager role consolidation, Test Case Management, Test Execution, Integration) implemented on `feature/phase-1-foundation-identity` — Batch 2 planned, awaiting owner go-ahead
 
 This file is the single source of truth for owner-confirmed decisions, deferred items, and decisions still awaiting approval before later phases.
 
@@ -123,3 +123,12 @@ Reconciled stale references across the copied project pack under `docs/` without
 - **Milestone 1 (`2ab3b4c`):** Appended `EnsureUserIsActive` to the `web` middleware group (covering Fortify profile/password endpoints), rotated `remember_token` in `ResetUserPassword`, added operation context to `project.create` bypass audit log, and tightened `ProjectIndex` metadata listing so `project.create`-only global roles cannot enumerate non-member projects.
 - **Milestone 2 (Phase 3 Ticket Core):** Implemented `project_ticket_counters`, `tickets`, `ticket_assignments`, `ticket_status_history` (append-only), `ticket_validations`, `ticket_reverifications` (`D-10`), and `ticket_comments` with `TicketStateMachine` (`D-STATE` explicit `picked`, `D-07` no `draft` + edit lock, `D-08b` `closed_invalid` reopen + cycle-time exclusion), `TicketPolicy` (strict active membership + scoped permissions, zero `D-05` bypass for ticket content), scoped route bindings, and Livewire UI (`/tickets`, `/projects/{project}/tickets/*`).
 - **Held out of this pass per prompt instructions:** ticket file attachments (`D-16b`) and Tiptap rich-text editor (`D-17`); Phase 4 workflows, Phase 5 chat, releases, and analytics remain unstarted.
+
+### Batch 1 — QA Management Platform Restructuring (2026-12-24)
+
+- **Phase A (`e459ed4`):** Consolidated `QA Head` + `Project Manager` into a single project-scoped **`QA Manager`** role (`project_id = NULL`, zero global admin permissions). Added `ticket.approve`, `test_case.*`, and `test_execution.*` permissions. Preserved legacy role rows (`QA Head`, `Project Manager`, `Developer`) and existing `User#3` membership without destructive deletion; removed Developer assignment UI from active v1 ticket detail.
+- **Phase B (`460c7c0`):** Implemented `project_test_case_counters`, `test_cases`, `test_case_history` (append-only), `TestCasePolicy` (strict `D-05` isolation, tester sees assigned cases only), sequential `PRJ-TC-1` numbering, and Create/Edit/Assign/Detail UI.
+- **Phase C (`84fb13c`):** Implemented append-only `test_executions` (`Pass` / `Fail` / `Blocked`, mandatory observations on `Fail`/`Blocked`, QA Manager review `accepted` / `retest_requested` with mandatory comment, **strict self-approval block**).
+- **Phase D:** Integrated Test Cases & Testing Progress card and `CompleteTicketTesting` guardrail on Ticket Detail (ticket cannot close until `>= 1` test case exists and every case is `accepted`), plus QA Manager Project Testing Overview (`/projects/{project}/testing`) and QA Tester My Test Cases (`/my-test-cases`).
+- **Batch 2 (Phases E–G: Approval Workflow, Project Chat, Final Integration)** planned but NOT yet started pending verification review.
+- `D-18 (SLA)`, `D-19`, `D-20`, `D-21`, and `D-22` remain open; `D-HOST`, `D-PUSH`, `D-CHAT-V2`, and `D-MFA` remain deferred.

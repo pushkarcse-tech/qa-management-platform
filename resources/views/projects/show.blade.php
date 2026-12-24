@@ -12,6 +12,9 @@
             @can('viewAny', [\App\Models\Ticket::class, $project])
                 <x-ui.button size="sm" :href="route('projects.tickets.index', $project)">Tickets</x-ui.button>
             @endcan
+            @if (app(\App\Services\Authorization\PermissionScopeService::class)->hasActiveProjectPermission(auth()->user(), $project, \App\Enums\PermissionKey::TEST_CASE_ASSIGN) || app(\App\Services\Authorization\PermissionScopeService::class)->hasActiveProjectPermission(auth()->user(), $project, \App\Enums\PermissionKey::TEST_EXECUTION_REVIEW))
+                <x-ui.button variant="secondary" size="sm" :href="route('projects.testing.overview', $project)">Testing</x-ui.button>
+            @endif
             @if ($canUpdate)
                 <x-ui.button variant="secondary" size="sm" :href="route('projects.settings', $project)">Settings</x-ui.button>
             @endif

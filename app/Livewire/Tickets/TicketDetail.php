@@ -3,10 +3,12 @@
 namespace App\Livewire\Tickets;
 
 use App\Actions\Tickets\AddTicketComment;
+use App\Actions\Tickets\CompleteTicketTesting;
 use App\Actions\Tickets\PickTicket;
 use App\Actions\Tickets\ReassignTicket;
 use App\Actions\Tickets\TicketWorkflowActions;
 use App\Enums\PermissionKey;
+use App\Enums\TestCaseStatus;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\Ticket;
@@ -136,6 +138,14 @@ class TicketDetail extends Component
         $this->actionComment = '';
     }
 
+    public function closeCompleted(CompleteTicketTesting $action): void
+    {
+        $this->resetMessages();
+        $this->authorize('closeCompleted', $this->ticket);
+        $this->runAction(fn (User $actor) => $action->handle($actor, $this->ticket, $this->actionComment), 'All test cases verified. Ticket closed.');
+        $this->actionComment = '';
+    }
+
     public function reassign(ReassignTicket $action): void
     {
         $this->resetMessages();
@@ -212,12 +222,19 @@ class TicketDetail extends Component
                 'reverifications.reassignedBy',
                 'reverifications.decidedBy',
                 'comments.author',
+                'testCases.priority',
+                'testCases.assignedTester',
+                'testCases.latestExecution',
             ])
             ->where('project_id', $this->project->getKey())
             ->whereKey($this->ticket->getKey())
             ->firstOrFail();
 
         $this->authorize('view', $this->ticket);
+
+        $testCases = $this->ticket->testCases;
+        $acceptedCount = $testCases->where('status', TestCaseStatus::ACCEPTED)->count();
+        $totalCases = $testCases->count();
 
         $activeMembers = $this->project->members()
             ->with('user')
@@ -234,6 +251,15 @@ class TicketDetail extends Component
         return view('livewire.tickets.ticket-detail', [
             'activeMembers' => $activeMembers,
             'qaReverifiers' => $qaReverifiers,
+            'testCases' => $testCases,
+            'testingStats' => [
+                'total' => $totalCases,
+                'accepted' => $acceptedCount,
+                'failed' => $testCases->where('status', TestCaseStatus::FAILED)->count(),
+                'blocked' => $testCases->where('status', TestCaseStatus::BLOCKED)->count(),
+                'pendingReview' => $testCases->where('status', TestCaseStatus::PASSED)->count(),
+                'allAccepted' => $totalCases > 0 && $acceptedCount === $totalCases,
+            ],
         ]);
     }
 

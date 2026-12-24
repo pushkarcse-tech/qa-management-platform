@@ -77,13 +77,13 @@ enum TicketStatus: string
     {
         return match ($this) {
             self::PENDING_APPROVAL => [self::OPEN],
-            self::OPEN => [self::PICKED],
+            self::OPEN => [self::PICKED, self::CLOSED],
             self::PICKED => [self::IN_PROGRESS, self::INVALID_PENDING_QA_DECISION],
             self::INVALID_PENDING_QA_DECISION => [self::CLOSED_INVALID, self::PICKED],
             self::IN_PROGRESS => [self::RESOLVED],
             self::RESOLVED => [self::REVERIFICATION],
             self::REVERIFICATION => [self::CLOSED, self::REOPENED],
-            self::REOPENED => [self::IN_PROGRESS],
+            self::REOPENED => [self::IN_PROGRESS, self::CLOSED],
             self::CLOSED => [self::REOPENED],
             self::CLOSED_INVALID => [self::REOPENED],
         };

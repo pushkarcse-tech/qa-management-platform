@@ -89,6 +89,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->can('manageMembers', 'project')
             ->name('members');
 
+        Route::get('/{project}/testing', fn (Project $project) => view('projects.testing', ['project' => $project]))
+            ->whereNumber('project')
+            ->name('testing.overview');
+
         Route::prefix('/{project}/tickets')->name('tickets.')->scopeBindings()->group(function (): void {
             Route::get('/', fn (Project $project) => view('tickets.index', ['project' => $project]))
                 ->whereNumber('project')
@@ -130,6 +134,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     });
 
     Route::view('/tickets', 'tickets.all')->name('tickets.index');
+    Route::view('/my-test-cases', 'test-cases.mine')->name('test-cases.mine');
 
     Route::view('/account/profile', 'account.profile')->name('account.profile');
 

@@ -54,9 +54,10 @@
                 $canResume = auth()->user()?->can('resume', $ticket);
                 $canReverify = auth()->user()?->can('reverify', $ticket);
                 $canReopenClosed = auth()->user()?->can('reopenClosed', $ticket);
+                $canCloseCompleted = auth()->user()?->can('closeCompleted', $ticket);
             @endphp
 
-            @if ($canValidate || $canDecideInvalid || $canResolve || $canResume || $canReverify || $canReopenClosed)
+            @if ($canValidate || $canDecideInvalid || $canResolve || $canResume || $canReverify || $canReopenClosed || $canCloseCompleted)
                 <x-ui.card>
                     <x-slot:header>
                         <h3 class="text-sm font-semibold text-slate-900">Workflow Actions</h3>
@@ -100,11 +101,91 @@
                                 @can('reopenClosed', $ticket)
                                     <x-ui.button variant="secondary" size="sm" wire:click="reopenClosed" wire:loading.attr="disabled">Reopen closed ticket</x-ui.button>
                                 @endcan
+                                @can('closeCompleted', $ticket)
+                                    <x-ui.button
+                                        size="sm"
+                                        wire:click="closeCompleted"
+                                        wire:loading.attr="disabled"
+                                        :disabled="! $testingStats['allAccepted']"
+                                        title="Requires at least one accepted test case and zero unaccepted cases"
+                                    >
+                                        Approve &amp; Close Ticket ({{ $testingStats['accepted'] }}/{{ $testingStats['total'] }})
+                                    </x-ui.button>
+                                @endcan
                             </div>
                         @endif
                     </div>
                 </x-ui.card>
             @endif
+
+            {{-- Test Cases & Testing Progress --}}
+            <x-ui.card :padded="false">
+                <x-slot:header>
+                    <h3 class="text-sm font-semibold text-slate-900">Test Cases &amp; Testing Progress</h3>
+                    <p class="text-xs text-slate-500 tabular-nums">
+                        {{ $testingStats['accepted'] }} / {{ $testingStats['total'] }} accepted
+                        @if ($testingStats['pendingReview'] > 0) · {{ $testingStats['pendingReview'] }} pending review @endif
+                        @if ($testingStats['failed'] > 0) · {{ $testingStats['failed'] }} failed @endif
+                        @if ($testingStats['blocked'] > 0) · {{ $testingStats['blocked'] }} blocked @endif
+                    </p>
+                </x-slot:header>
+                <x-slot:actions>
+                    @can('create', [\App\Models\TestCase::class, $project])
+                        <x-ui.button size="xs" :href="route('projects.tickets.test-cases.create', [$project, $ticket])">New test case</x-ui.button>
+                    @endcan
+                </x-slot:actions>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-line text-left text-xs">
+                        <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                            <tr>
+                                <th class="px-5 py-2.5">Test Case</th>
+                                <th class="px-5 py-2.5">Status</th>
+                                <th class="px-5 py-2.5">Assigned Tester</th>
+                                <th class="px-5 py-2.5">Latest Execution</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line bg-white">
+                            @forelse ($testCases as $case)
+                                <tr class="hover:bg-slate-50/60">
+                                    <td class="px-5 py-3">
+                                        @can('view', $case)
+                                            <a href="{{ route('projects.test-cases.show', [$project, $case]) }}" class="group block">
+                                                <span class="font-mono font-medium text-brand-600 group-hover:underline">{{ $case->code }}</span>
+                                                <span class="block text-sm font-medium text-slate-900">{{ $case->title }}</span>
+                                            </a>
+                                        @else
+                                            <span class="font-mono font-medium text-slate-500">{{ $case->code }}</span>
+                                            <span class="block text-sm text-slate-700">{{ $case->title }}</span>
+                                        @endcan
+                                    </td>
+                                    <td class="whitespace-nowrap px-5 py-3">
+                                        <x-ui.badge :variant="$case->status->badgeVariant()" dot>{{ $case->status->label() }}</x-ui.badge>
+                                    </td>
+                                    <td class="whitespace-nowrap px-5 py-3 text-slate-700">
+                                        {{ $case->assignedTester?->name ?? 'Unassigned' }}
+                                    </td>
+                                    <td class="whitespace-nowrap px-5 py-3">
+                                        @if ($case->latestExecution)
+                                            <x-ui.badge :variant="$case->latestExecution->result->badgeVariant()">
+                                                #{{ $case->latestExecution->execution_no }} {{ $case->latestExecution->result->label() }}
+                                            </x-ui.badge>
+                                        @else
+                                            <span class="text-slate-400">Not run</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="px-5 py-6 text-center text-xs text-slate-500">
+                                        No test cases created for this ticket yet.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.card>
 
             {{-- Comments --}}
             <x-ui.card>
