@@ -1,10 +1,10 @@
 # Public Demo Operations Runbook
 
-Exact commands verified on this MacBook to start, inspect, restart, and stop the isolated Cloudflare Quick Tunnel demo.
+Exact commands to start, inspect, restart, and stop the isolated Cloudflare Quick Tunnel demo. (If your environment uses a versioned PHP binary such as Laravel Herd's `php84`, substitute it for `php`.)
 
 ## 1. Check Prerequisites
 
-Confirm DBngin MySQL (`127.0.0.1:3306`) is running and Vite assets are built:
+Confirm MySQL (`127.0.0.1:3306`) is running and Vite assets are built:
 
 ```bash
 ls -la public/build/manifest.json
@@ -14,7 +14,7 @@ lsof -iTCP:3306 -sTCP:LISTEN
 Verify `.env.demo` points to `qa_bug_collaboration_demo` (never prints secrets):
 
 ```bash
-APP_ENV=demo "$HOME/Library/Application Support/Herd/bin/php84" -r '
+APP_ENV=demo php -r '
 require "vendor/autoload.php";
 $app = require "bootstrap/app.php";
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
@@ -29,7 +29,7 @@ Always start the **Cloudflare Quick Tunnel first** so you receive the generated 
 ### Step A — Start Cloudflare Quick Tunnel
 
 ```bash
-/usr/local/bin/cloudflared tunnel --url http://127.0.0.1:8123 --no-autoupdate
+cloudflared tunnel --url http://127.0.0.1:8123 --no-autoupdate
 ```
 
 Copy the generated `https://<random-words>.trycloudflare.com` URL printed in the startup banner.
@@ -39,7 +39,7 @@ Copy the generated `https://<random-words>.trycloudflare.com` URL printed in the
 Replace `APP_URL` in `.env.demo` (keep `chmod 0600`) with the newly generated URL:
 
 ```bash
-"$HOME/Library/Application Support/Herd/bin/php84" -r '
+php -r '
 $url = $argv[1];
 $c = file_get_contents(".env.demo");
 $c = preg_replace("/^APP_URL=.*$/m", "APP_URL={$url}", $c);
@@ -54,7 +54,7 @@ Run strictly from `public/` on `127.0.0.1:8123` with `APP_ENV=demo` and `PHP_CLI
 
 ```bash
 cd public && APP_ENV=demo PHP_CLI_SERVER_WORKERS=4 \
-  "$HOME/Library/Application Support/Herd/bin/php84" \
+  php \
   -S 127.0.0.1:8123 \
   ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php
 ```

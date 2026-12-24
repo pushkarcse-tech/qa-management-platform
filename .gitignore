@@ -2,6 +2,17 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.crt
+*.key
+*.p12
+*.pfx
+
+# Cloudflare Tunnel local binaries & credentials
+cloudflared
+/.cloudflared/
+/config.yml
+/*-tunnel.json
 
 # Dependencies
 /vendor
@@ -18,10 +29,15 @@
 /storage/pail
 /storage/app/private/*
 !/storage/app/private/.gitignore
+/storage/app/demo-private/
+/storage/app/public/*
+!/storage/app/public/.gitignore
 /storage/framework/cache/data/*
 !/storage/framework/cache/data/.gitignore
+/storage/framework/cache/locks/*
 /storage/framework/sessions/*
 !/storage/framework/sessions/.gitignore
+/storage/framework/testing/
 /storage/framework/views/*
 !/storage/framework/views/.gitignore
 /storage/logs/*
@@ -32,6 +48,8 @@
 *.sql.gz
 *.sqlite
 *.sqlite3
+*.dump
+*.bak
 
 # Testing & tooling caches
 .phpunit.result.cache

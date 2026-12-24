@@ -17,16 +17,16 @@ flowchart LR
 
 - **Hosting Cost:** \$0 (runs on local MacBook with free account-less Cloudflare Quick Tunnel).
 - **Origin Binding:** Strictly loopback (`127.0.0.1:8123`), never bound to `0.0.0.0` or exposed directly on the LAN.
-- **Database Isolation:** Dedicated MySQL 8 database (`qa_bug_collaboration_demo`) accessed by a dedicated least-privilege MySQL user (`qa_demo@127.0.0.1`) with **zero** grants on `qa_bug_collaboration`.
+- **Database Isolation:** Dedicated MySQL 8 database (`qa_bug_collaboration_demo`) accessed by a dedicated least-privilege MySQL user (`<demo_db_user>@127.0.0.1`) with **zero** grants on `qa_bug_collaboration`.
 - **Storage Isolation:** Private uploaded files are stored under `storage/app/demo-private/` via `FILESYSTEM_PRIVATE_ROOT` (separate from development `storage/app/private/`).
 - **Proxy Trust:** `bootstrap/app.php` trusts forwarded headers strictly from loopback proxies (`127.0.0.1`, `::1`), ensuring HTTPS URL generation and `SESSION_SECURE_COOKIE=true` without exposing header-spoofing risk.
 
-## 2. Prerequisites (Verified Environment)
+## 2. Prerequisites
 
-- **PHP 8.4:** `"$HOME/Library/Application Support/Herd/bin/php84"` (`8.4.29`)
-- **MySQL 8.0.40:** `/Users/Shared/DBngin/mysql/8.0.40_arm64/bin/mysql` (port `3306`)
-- **Node.js (Vite 8 builds):** `"$HOME/Library/Application Support/Herd/config/nvm/versions/node/v26.15.1/bin"`
-- **cloudflared (arm64):** `/usr/local/bin/cloudflared` (`2026.12.2`, installed from the official Cloudflare Darwin arm64 release tarball with SHA-256 verification)
+- **PHP 8.4:** `php` (PHP `8.4+`, e.g. via Laravel Herd)
+- **MySQL 8.0+:** `mysql` client connected to local port `3306`
+- **Node.js (Vite 8 builds):** Node `22.12+` (e.g. `24+` / `26+`)
+- **cloudflared:** Official Cloudflare Tunnel binary (`cloudflared`, SHA-256 verified)
 
 ## 3. Code Changes Required for Demo Isolation
 
@@ -46,8 +46,8 @@ CREATE DATABASE IF NOT EXISTS qa_bug_collaboration_demo
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-CREATE USER 'qa_demo'@'127.0.0.1' IDENTIFIED BY '<strong-random-password>';
-GRANT ALL PRIVILEGES ON qa_bug_collaboration_demo.* TO 'qa_demo'@'127.0.0.1';
+CREATE USER '<demo_db_user>'@'127.0.0.1' IDENTIFIED BY '<strong-random-password>';
+GRANT ALL PRIVILEGES ON qa_bug_collaboration_demo.* TO '<demo_db_user>'@'127.0.0.1';
 FLUSH PRIVILEGES;
 ```
 
@@ -61,13 +61,13 @@ Verify grants show **only** `USAGE ON *.*` and `ALL PRIVILEGES ON qa_bug_collabo
 - `APP_DEBUG=false`
 - `APP_URL=https://<generated-hostname>.trycloudflare.com`
 - `DB_DATABASE=qa_bug_collaboration_demo`
-- `DB_USERNAME=qa_demo`
+- `DB_USERNAME=<demo_db_user>`
 - `SESSION_DRIVER=database`
 - `SESSION_SECURE_COOKIE=true`
 - `SESSION_HTTP_ONLY=true`
 - `SESSION_SAME_SITE=lax`
-- `SESSION_COOKIE=qa_demo_session`
-- `CACHE_PREFIX=qa_demo_cache`
+- `SESSION_COOKIE=<demo_session_cookie>`
+- `CACHE_PREFIX=<demo_cache_prefix>`
 - `MAIL_MAILER=log`
 - `FILESYSTEM_PRIVATE_ROOT=<project-root>/storage/app/demo-private`
 
@@ -79,8 +79,8 @@ Verify grants show **only** `USAGE ON *.*` and `ALL PRIVILEGES ON qa_bug_collabo
 Run migrations additively (**never** `migrate:fresh` or `db:wipe`):
 
 ```bash
-APP_ENV=demo "$HOME/Library/Application Support/Herd/bin/php84" artisan migrate --force
-APP_ENV=demo "$HOME/Library/Application Support/Herd/bin/php84" artisan db:seed --class=RoleAndPermissionSeeder --force
+APP_ENV=demo php artisan migrate --force
+APP_ENV=demo php artisan db:seed --class=RoleAndPermissionSeeder --force
 ```
 
 Synthetic demo dataset seeded exclusively via real application Actions/Services:
@@ -96,7 +96,7 @@ Synthetic demo dataset seeded exclusively via real application Actions/Services:
 - `APP_DEBUG=false` (no stack traces or Ignition pages).
 - Public registration disabled (`/register` → `404`).
 - `/.env`, `/.env.demo`, `/composer.json` → `404`; `/storage/app/demo-private/` & `/storage/logs/laravel.log` → `403`.
-- Secure, HttpOnly, SameSite=Lax session cookies (`qa_demo_session`).
+- Secure, HttpOnly, SameSite=Lax session cookies.
 - Zero mixed-content requests; all redirects, livewire updates, and Vite assets served over HTTPS.
 - `MAIL_MAILER=log` prevents accidental outbound emails.
 - No CSRF, policy, or permission bypasses.

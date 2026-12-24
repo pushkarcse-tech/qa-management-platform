@@ -1,7 +1,7 @@
 # Public Demo Smoke Test Report
 
 - **Test Date:** `2026-12-24` (UTC `15:13–15:21`)
-- **Public Tunnel URL:** `https://dylan-presented-suffering-lying.trycloudflare.com`
+- **Public Tunnel URL:** `https://<tunnel-hostname>.trycloudflare.com` (ephemeral Cloudflare Quick Tunnel — omitted from version control because Quick Tunnel URLs rotate on restart)
 - **Origin:** `http://127.0.0.1:8123` (PHP `8.4.29`, `APP_ENV=demo`, `APP_DEBUG=false`, 4 workers)
 - **Tunnel Binary:** `cloudflared 2026.12.2` (Darwin arm64, SHA-256 verified)
 - **Browser Engine:** Headless Brave Browser (`159.1.101.67`) over CDP (strict TLS, no cert-bypass flags)
@@ -11,9 +11,9 @@
 
 | Check | Result | Evidence |
 |---|---|---|
-| `/` root redirect | PASS | `HTTP/2 302` → `https://dylan-presented-suffering-lying.trycloudflare.com/login` |
-| `/login` HTTPS | PASS | `HTTP/2 200`, Cloudflare edge TLS (`cf-ray: ...-BOM`) |
-| Session cookie flags | PASS | `qa_demo_session` (`secure; httponly; samesite=lax; Max-Age=7200`) |
+| `/` root redirect | PASS | `HTTP/2 302` → `https://<tunnel-hostname>.trycloudflare.com/login` |
+| `/login` HTTPS | PASS | `HTTP/2 200`, Cloudflare edge TLS (`cf-ray` header present) |
+| Session cookie flags | PASS | Demo session cookie (`secure; httponly; samesite=lax; Max-Age=7200`) |
 | Mixed content in login HTML | PASS | None |
 | `/.env` blocked | PASS | `HTTP 404` |
 | `/.env.demo` blocked | PASS | `HTTP 404` |
@@ -74,9 +74,9 @@ On the first automated pass (`32/36`), check #2 (`fetch('/attachments/1/download
 | Database | `users` | `projects` | `tickets` | `test_cases` | `test_executions` | `attachments` | `releases` | `audit_logs` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `qa_bug_collaboration` (dev, **untouched**) | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 20 |
-| `qa_bug_collaboration_demo` (demo, `qa_demo`) | 4 | 2 | 7 | 7 | 5 | 5 | 4 | 65 |
+| `qa_bug_collaboration_demo` (demo, least-privilege user) | 4 | 2 | 7 | 7 | 5 | 5 | 4 | 65 |
 
-`qa_demo@127.0.0.1` grants were verified as **only** `USAGE ON *.*` and `ALL PRIVILEGES ON qa_bug_collaboration_demo.*`.
+The dedicated demo MySQL user grants were verified as **only** `USAGE ON *.*` and `ALL PRIVILEGES ON qa_bug_collaboration_demo.*`.
 
 ## 5. Regression Suite
 
