@@ -9,6 +9,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Chat\ProjectChatService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
@@ -93,6 +94,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->whereNumber('project')
             ->name('testing.overview');
 
+        Route::get('/{project}/chat', fn (Project $project) => view('chat.show', ['project' => $project]))
+            ->whereNumber('project')
+            ->name('chat');
+
         Route::prefix('/{project}/tickets')->name('tickets.')->scopeBindings()->group(function (): void {
             Route::get('/', fn (Project $project) => view('tickets.index', ['project' => $project]))
                 ->whereNumber('project')
@@ -136,6 +141,27 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::view('/tickets', 'tickets.all')->name('tickets.index');
     Route::view('/my-test-cases', 'test-cases.mine')->name('test-cases.mine');
     Route::view('/approvals', 'approvals.index')->name('approvals.index');
+
+    Route::get('/chat', function (ProjectChatService $chatService) {
+        /** @var User $user */
+        $user = Auth::user();
+        $projects = Project::query()
+            ->whereHas('members', fn ($q) => $q
+                ->where('user_id', $user->getKey())
+                ->where('status', ProjectMember::STATUS_ACTIVE))
+            ->orderBy('name')
+            ->get();
+
+        $channels = $projects
+            ->filter(fn (Project $p): bool => $chatService->activeMembership($user, $p) !== null)
+            ->map(fn (Project $p): array => [
+                'project' => $p,
+                'unread' => $chatService->unreadCountFor($user, $p),
+            ])
+            ->values();
+
+        return view('chat.index', ['channels' => $channels]);
+    })->name('chat.index');
 
     Route::view('/account/profile', 'account.profile')->name('account.profile');
 

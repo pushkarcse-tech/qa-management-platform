@@ -9,6 +9,7 @@ use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Chat\ProjectChatService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,7 @@ final class AddProjectMember
     public function __construct(
         private readonly PermissionScopeService $scopeService,
         private readonly AuditLogger $auditLogger,
+        private readonly ProjectChatService $chatService,
     ) {}
 
     /**
@@ -93,6 +95,9 @@ final class AddProjectMember
             }
 
             $this->scopeService->syncProjectRoles($target, (int) $project->getKey(), $roleIds);
+
+            // Start a fresh chat membership period (D-14b: re-added members only see post-rejoin messages).
+            $this->chatService->addMemberPeriod($project, $target, $actor);
 
             $roleNames = $this->scopeService->projectRolesFor($target, (int) $project->getKey())->pluck('name')->values()->all();
 

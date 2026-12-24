@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Chat\ProjectChatService;
 use DateTimeZone;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,7 @@ final class CreateProject
     public function __construct(
         private readonly PermissionScopeService $scopeService,
         private readonly AuditLogger $auditLogger,
+        private readonly ProjectChatService $chatService,
     ) {}
 
     /**
@@ -103,6 +105,8 @@ final class CreateProject
             $project->severities()->createMany(self::DEFAULT_SEVERITIES);
             $project->priorities()->createMany(self::DEFAULT_PRIORITIES);
             $project->environments()->createMany(self::DEFAULT_ENVIRONMENTS);
+
+            $this->chatService->ensureGroupForProject($project, $actor);
 
             // Note (D-05): Creator is intentionally NOT auto-added as a project member.
             $this->auditLogger->log(

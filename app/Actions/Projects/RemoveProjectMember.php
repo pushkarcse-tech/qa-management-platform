@@ -8,6 +8,7 @@ use App\Models\ProjectMember;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\Authorization\PermissionScopeService;
+use App\Services\Chat\ProjectChatService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,7 @@ final class RemoveProjectMember
     public function __construct(
         private readonly PermissionScopeService $scopeService,
         private readonly AuditLogger $auditLogger,
+        private readonly ProjectChatService $chatService,
     ) {}
 
     public function handle(User $actor, Project $project, ProjectMember $member): ProjectMember
@@ -51,6 +53,9 @@ final class RemoveProjectMember
             ])->save();
 
             $this->scopeService->syncProjectRoles($target, (int) $project->getKey(), []);
+
+            // D-14 / D-26: Immediately revoke all active chat membership periods for this project.
+            $this->chatService->revokeMemberAccess($project, $target, $actor);
 
             $this->auditLogger->log(
                 action: 'project.member.removed',
