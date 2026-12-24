@@ -30,7 +30,7 @@
                 <div class="qa-prose text-sm leading-relaxed text-slate-700">{!! app(\App\Services\Content\RichTextSanitizer::class)->renderHtml($ticket->description) !!}</div>
                 @if (! $ticket->status->allowsCoreFieldEdits())
                     <x-slot:footer>
-                        <p class="text-xs text-slate-500">Core reproduction fields are locked in <strong>{{ $ticket->status->label() }}</strong> state (D-07).</p>
+                        <p class="text-xs text-slate-500">Core reproduction fields are locked in <strong>{{ $ticket->status->label() }}</strong> state.</p>
                     </x-slot:footer>
                 @endif
             </x-ui.card>
@@ -228,7 +228,7 @@
                 </div>
             </x-ui.card>
 
-            {{-- Ticket Evidence / Attachments (D-16b) --}}
+            {{-- Ticket Evidence / Attachments --}}
             @if (app(\App\Services\Authorization\PermissionScopeService::class)->hasActiveProjectPermission(auth()->user(), $project, \App\Enums\PermissionKey::TICKET_ATTACHMENT_DOWNLOAD))
                 <livewire:attachments.attachment-manager
                     :project="$project"
@@ -442,7 +442,7 @@
             @can('reassignReverification', $ticket)
                 <x-ui.card>
                     <x-slot:header>
-                        <h3 class="text-sm font-semibold text-slate-900">Reassign Reverification (D-10)</h3>
+                        <h3 class="text-sm font-semibold text-slate-900">Reassign Reverification</h3>
                         <p class="text-xs text-slate-500">QA Manager only; mandatory reason recorded.</p>
                     </x-slot:header>
                     <form wire:submit="reassignReverification" class="space-y-3">

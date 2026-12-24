@@ -2,7 +2,7 @@
     <x-slot:header>
         <h3 class="text-sm font-semibold text-slate-900">{{ $isEditing ? 'Update Ticket Details' : 'Ticket Details' }}</h3>
         <p class="text-xs text-slate-500">
-            Include steps to reproduce, expected result, and actual result. Rich text is sanitized server-side (D-17). Evidence attachments can be added after saving.
+            Include steps to reproduce, expected result, and actual result. Rich text is sanitized server-side for security. Evidence attachments can be added after saving.
         </p>
     </x-slot:header>
 

@@ -1,7 +1,7 @@
 <div class="space-y-6">
     @if (! $canViewProjectContent)
-        <x-ui.alert variant="warning" title="Membership management only (D-05)">
-            You are accessing this page via global <code class="font-mono text-xs">project.member.manage</code>. You do not have access to this project's overview, tickets, attachments, releases, or private chat history unless you are an active project member.
+        <x-ui.alert variant="warning" title="Membership management only">
+            You are accessing this page with administrative membership-management access only. You do not have access to this project's overview, tickets, attachments, releases, or private chat history unless you are an active project member.
         </x-ui.alert>
     @endif
 
@@ -16,7 +16,7 @@
     <x-ui.card>
         <x-slot:header>
             <h3 class="text-sm font-semibold text-slate-900">Add Project Member</h3>
-            <p class="text-xs text-slate-500">Only active organization users can be added. Assign one or more project-template roles (D-04 union).</p>
+            <p class="text-xs text-slate-500">Only active organization users can be added. Assign one or more project roles — permissions combine automatically.</p>
         </x-slot:header>
 
         <form wire:submit="addMember" class="space-y-4">
@@ -108,7 +108,7 @@
                                         variant="danger-outline"
                                         size="xs"
                                         wire:click="removeMember({{ $member->id }})"
-                                        wire:confirm="Remove {{ $member->user?->name }} from {{ $project->code }}? All project access and roles are revoked immediately (D-26)."
+                                        wire:confirm="Remove {{ $member->user?->name }} from {{ $project->code }}? All project access and roles are revoked immediately."
                                     >
                                         Remove
                                     </x-ui.button>
@@ -168,7 +168,7 @@
     @if ($editingMemberId !== null)
         <x-ui.modal
             :title="'Project roles — '.$editingMemberName"
-            description="Effective permissions are the union of all selected roles (D-04)."
+            description="Effective permissions are combined from all selected roles."
             closeAction="closeEditModal"
         >
             <div class="space-y-2">

@@ -10,13 +10,12 @@
     <x-ui.card>
         <x-slot:header>
             <div class="flex items-center gap-2">
-                <h3 class="text-sm font-semibold text-slate-900">D-05 Global Super Admin Bypass Allowlist</h3>
+                <h3 class="text-sm font-semibold text-slate-900">Authorized Administrative Access</h3>
                 <x-ui.badge variant="warning">Audited</x-ui.badge>
             </div>
             <p class="mt-0.5 text-xs text-slate-500">
-                Super Admin may bypass project membership only for these 8 explicitly enumerated permissions.
-                <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] text-slate-800">project.member.manage</code>
-                never grants access to project tickets, attachments, releases, or private chat history.
+                Super Admin may access projects outside membership only for these 8 explicitly authorized administrative permissions.
+                Managing project membership never grants access to project tickets, attachments, releases, or private chat history.
             </p>
         </x-slot:header>
 
@@ -32,7 +31,7 @@
         <x-slot:header>
             <h3 class="text-sm font-semibold text-slate-900">Role &amp; Permission Matrix</h3>
             <p class="text-xs text-slate-500">
-                Global roles accept global-only permissions; project-template roles accept scoped permissions only (D-05 enforced server-side).
+                Global roles accept global-only permissions; project roles accept scoped permissions only (enforced server-side).
                 All changes are audited.
             </p>
         </x-slot:header>
@@ -69,7 +68,7 @@
                                 <td class="sticky left-0 bg-white px-5 py-2 font-mono text-xs text-slate-800">
                                     {{ $permission->value }}
                                     @if (\App\Enums\GlobalBypassPermission::allows($permission->value))
-                                        <span class="ml-1.5 rounded bg-amber-50 px-1 py-0.5 font-sans text-[10px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200">D-05</span>
+                                        <span class="ml-1.5 rounded border border-amber-700/50 bg-amber-50 px-1 py-0.5 font-sans text-[10px] font-semibold text-amber-900">Admin</span>
                                     @endif
                                 </td>
 
@@ -85,7 +84,7 @@
                                                 class="h-4 w-4 cursor-pointer rounded border-line-strong text-brand-600 focus:ring-brand-500"
                                             >
                                         @else
-                                            <span class="text-slate-300" title="Global roles cannot hold project content permissions (D-05)">—</span>
+                                            <span class="text-slate-300" title="Global roles cannot hold project content permissions">—</span>
                                         @endif
                                     </td>
                                 @endforeach
@@ -102,7 +101,7 @@
                                                 class="h-4 w-4 cursor-pointer rounded border-line-strong text-brand-600 focus:ring-brand-500"
                                             >
                                         @else
-                                            <span class="text-slate-300" title="Project templates cannot hold global administrative permissions (D-05)">—</span>
+                                            <span class="text-slate-300" title="Project roles cannot hold global administrative permissions">—</span>
                                         @endif
                                     </td>
                                 @endforeach

@@ -175,7 +175,7 @@
                 @if ($canManageRoles)
                     <a href="{{ route('admin.roles.index') }}" class="manga-panel-sm manga-panel-lift block p-5">
                         <h3 class="manga-display text-sm text-[#1a1a1a]">Roles &amp; Permissions</h3>
-                        <p class="mt-1 text-xs text-[#525252]">Manage the permission matrix and review the D-05 bypass allowlist.</p>
+                        <p class="mt-1 text-xs text-[#525252]">Manage the permission matrix and review authorized administrative access rules.</p>
                     </a>
                 @endif
             </div>

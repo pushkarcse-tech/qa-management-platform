@@ -42,7 +42,7 @@
         <x-ui.card>
             <x-slot:header>
                 <h3 class="text-sm font-semibold text-slate-900">Severities &amp; Priorities</h3>
-                <p class="text-xs text-slate-500">Configured defaults for this project (D-18).</p>
+                <p class="text-xs text-slate-500">Configured defaults for this project.</p>
             </x-slot:header>
             <div class="space-y-4">
                 <div>

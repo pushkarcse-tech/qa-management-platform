@@ -2,12 +2,12 @@
     <x-slot:header>
         <h3 class="text-sm font-semibold text-slate-900">Project Details</h3>
         <p class="text-xs text-slate-500">
-            Default D-18 severities (Critical, High, Medium, Low), priorities (P1–P4), and starter environments are created automatically.
+            Default severities (Critical, High, Medium, Low), priorities (P1–P4), and starter environments are created automatically.
         </p>
     </x-slot:header>
 
     <x-ui.alert variant="info" class="mb-5">
-        Per <strong>D-05</strong>, creating a project does not automatically add you as a project member or grant content access. Assign members explicitly after creation.
+        Creating a project does not automatically add you as a project member or grant content access. Assign members explicitly after creation.
     </x-ui.alert>
 
     <form wire:submit="save" class="space-y-4">

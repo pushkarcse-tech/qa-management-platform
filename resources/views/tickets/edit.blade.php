@@ -4,7 +4,7 @@
 >
     <x-ui.page-header
         :title="'Edit '.$ticket->code"
-        description="Core reproduction fields remain editable only while Open or Pending Approval (D-07)."
+        description="Core reproduction fields remain editable only while Open or Pending Approval."
     />
     <livewire:tickets.ticket-form :project="$project" :ticket="$ticket" />
 </x-layouts.app>

@@ -4,7 +4,7 @@
 >
     <x-ui.page-header
         :title="$project->name.' — Project Chat'"
-        description="Simple plain-text team discussion scoped to active project members (D-14 / D-14b)."
+        description="Simple plain-text team discussion scoped to active project members."
     >
         <x-slot:actions>
             <x-ui.button variant="secondary" size="sm" :href="route('projects.show', $project)">Project overview</x-ui.button>

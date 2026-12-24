@@ -102,7 +102,7 @@
                                                 variant="danger-outline"
                                                 size="xs"
                                                 wire:click="archive({{ $project->id }})"
-                                                wire:confirm="Archive project {{ $project->code }}? Historical records are preserved (D-25)."
+                                                wire:confirm="Archive project {{ $project->code }}? Historical records are preserved."
                                             >
                                                 Archive
                                             </x-ui.button>

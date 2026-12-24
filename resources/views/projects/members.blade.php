@@ -4,7 +4,7 @@
 >
     <x-ui.page-header
         :title="'Members — '.$project->name.' ('.$project->code.')'"
-        description="Manage scoped project memberships and roles. Removing a member immediately revokes access (D-26)."
+        description="Manage scoped project memberships and roles. Removing a member immediately revokes access."
     >
         <x-slot:actions>
             @can('view', $project)
