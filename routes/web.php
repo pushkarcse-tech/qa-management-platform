@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\InvitationAcceptanceController;
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Models\UserInvitation;
 use App\Services\Authorization\PermissionScopeService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -27,13 +29,21 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/home', function (PermissionScopeService $scopeService) {
         /** @var User $user */
         $user = Auth::user();
+        $canViewUsers = $user->can('viewAny', User::class);
+        $canManageRoles = $scopeService->hasGlobalPermission($user, 'role.manage');
+        $canViewAudit = $scopeService->hasGlobalPermission($user, 'audit.view');
 
         return view('home', [
             'user' => $user,
             'globalRoles' => $scopeService->globalRolesFor($user),
-            'canViewUsers' => $user->can('viewAny', User::class),
-            'canManageRoles' => $scopeService->hasGlobalPermission($user, 'role.manage'),
-            'canViewAudit' => $scopeService->hasGlobalPermission($user, 'audit.view'),
+            'canViewUsers' => $canViewUsers,
+            'canManageRoles' => $canManageRoles,
+            'canViewAudit' => $canViewAudit,
+            'activeUsersCount' => $canViewUsers ? User::query()->where('is_active', true)->count() : null,
+            'pendingInvitationsCount' => $canViewUsers ? UserInvitation::query()->pending()->count() : null,
+            'recentAuditLogs' => $canViewAudit
+                ? AuditLog::query()->with('actor')->orderByDesc('created_at')->orderByDesc('id')->limit(6)->get()
+                : collect(),
         ]);
     })->name('home');
 

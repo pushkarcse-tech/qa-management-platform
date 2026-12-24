@@ -1,44 +1,58 @@
-<x-layouts.guest title="Accept invitation" subtitle="Complete your profile to verify your email and activate your account.">
-    <div class="mb-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-        Invited email: <span class="font-medium text-slate-900">{{ $email }}</span><br>
-        Link expires: {{ $expiresAt->setTimezone('Asia/Kolkata')->format('d M Y, H:i T') }}
+<x-layouts.guest title="Accept your invitation" subtitle="Verify your email and set your account password.">
+    <div class="mb-5 rounded-md border border-line bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+        <div class="flex items-center justify-between gap-2">
+            <span class="text-slate-500">Invited email</span>
+            <span class="font-medium text-slate-900">{{ $email }}</span>
+        </div>
+        <div class="mt-1 flex items-center justify-between gap-2">
+            <span class="text-slate-500">Expires</span>
+            <span class="tabular-nums text-slate-700">{{ $expiresAt->setTimezone('Asia/Kolkata')->format('d M Y, H:i T') }}</span>
+        </div>
     </div>
 
     @if ($errors->any())
-        <div role="alert" class="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-            <ul class="list-disc pl-4 space-y-1">
+        <x-ui.alert variant="error" class="mb-4">
+            <ul class="list-disc space-y-0.5 pl-4">
                 @foreach ($errors->all() as $error)
                     <li>{{ $error }}</li>
                 @endforeach
             </ul>
-        </div>
+        </x-ui.alert>
     @endif
 
     <form method="POST" action="{{ route('invitations.accept.store', ['token' => $token]) }}" class="space-y-4">
         @csrf
 
-        <div>
-            <label for="name" class="block text-sm font-medium text-slate-700">Full name</label>
-            <input id="name" type="text" name="name" value="{{ old('name') }}" required autofocus autocomplete="name"
-                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-        </div>
+        <x-ui.input
+            label="Full name"
+            name="name"
+            type="text"
+            :value="old('name')"
+            placeholder="Alex Sharma"
+            required
+            autofocus
+            autocomplete="name"
+        />
 
-        <div>
-            <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
-            <input id="password" type="password" name="password" required autocomplete="new-password"
-                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-            <p class="mt-1 text-xs text-slate-500">Minimum 12 characters with upper/lowercase letters and numbers.</p>
-        </div>
+        <x-ui.input
+            label="Password"
+            name="password"
+            type="password"
+            hint="Minimum 12 characters with uppercase, lowercase, and numbers."
+            required
+            autocomplete="new-password"
+        />
 
-        <div>
-            <label for="password_confirmation" class="block text-sm font-medium text-slate-700">Confirm password</label>
-            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
-                   class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-        </div>
+        <x-ui.input
+            label="Confirm password"
+            name="password_confirmation"
+            type="password"
+            required
+            autocomplete="new-password"
+        />
 
-        <button type="submit"
-                class="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+        <x-ui.button type="submit" class="w-full">
             Verify email &amp; activate account
-        </button>
+        </x-ui.button>
     </form>
 </x-layouts.guest>

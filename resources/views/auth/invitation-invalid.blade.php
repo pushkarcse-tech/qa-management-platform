@@ -1,16 +1,15 @@
-<x-layouts.guest title="Invitation unavailable" subtitle="This invitation link cannot be used.">
-    <div class="space-y-4 text-sm text-slate-600">
-        <p>
-            The invitation link is invalid, has expired (links remain valid for 72 hours), has been revoked, or has already been accepted.
+<x-layouts.guest title="Invitation unavailable" subtitle="This link can no longer be used.">
+    <div class="space-y-4">
+        <x-ui.alert variant="warning">
+            This invitation is invalid, expired (links remain valid for 72 hours), revoked, or already accepted.
+        </x-ui.alert>
+
+        <p class="text-xs leading-relaxed text-slate-500">
+            Ask a workspace administrator to send you a fresh invitation link if you still need access.
         </p>
-        <p>
-            Please contact an administrator to request a new invitation.
-        </p>
-        <div class="pt-2">
-            <a href="{{ route('login') }}"
-               class="inline-flex w-full justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
-                Go to sign in
-            </a>
-        </div>
+
+        <x-ui.button :href="route('login')" class="w-full">
+            Go to sign in
+        </x-ui.button>
     </div>
 </x-layouts.guest>

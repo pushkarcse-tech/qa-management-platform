@@ -1,76 +1,94 @@
-<x-layouts.app title="Account">
-    <div class="max-w-2xl space-y-6">
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 class="text-sm font-semibold text-slate-900">Profile information</h2>
+<x-layouts.app title="Account Settings" :breadcrumbs="[['label' => 'Account'], ['label' => 'Settings']]">
+    <x-ui.page-header
+        title="Account Settings"
+        description="Manage your profile information and password."
+    />
+
+    <div class="grid max-w-4xl gap-6 lg:grid-cols-2">
+        <x-ui.card>
+            <x-slot:header>
+                <h3 class="text-sm font-semibold text-slate-900">Profile information</h3>
+                <p class="text-xs text-slate-500">Update your display name and email address.</p>
+            </x-slot:header>
 
             @if ($errors->updateProfileInformation->any())
-                <div role="alert" class="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-                    {{ $errors->updateProfileInformation->first() }}
-                </div>
+                <x-ui.alert variant="error" class="mb-4">{{ $errors->updateProfileInformation->first() }}</x-ui.alert>
             @endif
 
-            <form method="POST" action="{{ route('user-profile-information.update') }}" class="mt-4 space-y-4">
+            <form method="POST" action="{{ route('user-profile-information.update') }}" class="space-y-4">
                 @csrf
                 @method('PUT')
 
-                <div>
-                    <label for="name" class="block text-sm font-medium text-slate-700">Full name</label>
-                    <input id="name" type="text" name="name" value="{{ old('name', auth()->user()->name) }}" required
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-                </div>
+                <x-ui.input
+                    label="Full name"
+                    name="name"
+                    type="text"
+                    :value="old('name', auth()->user()->name)"
+                    required
+                />
 
-                <div>
-                    <label for="email" class="block text-sm font-medium text-slate-700">Email address</label>
-                    <input id="email" type="email" name="email" value="{{ old('email', auth()->user()->email) }}" required
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-                </div>
+                <x-ui.input
+                    label="Email address"
+                    name="email"
+                    type="email"
+                    :value="old('email', auth()->user()->email)"
+                    required
+                />
 
-                <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
-                    Save profile
-                </button>
+                <div class="pt-1">
+                    <x-ui.button type="submit">Save profile</x-ui.button>
+                </div>
             </form>
-        </section>
+        </x-ui.card>
 
-        <section class="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 class="text-sm font-semibold text-slate-900">Update password</h2>
-            <p class="mt-1 text-xs text-slate-500">Minimum 12 characters with upper/lowercase letters and numbers.</p>
+        <x-ui.card>
+            <x-slot:header>
+                <h3 class="text-sm font-semibold text-slate-900">Change password</h3>
+                <p class="text-xs text-slate-500">Minimum 12 characters with mixed case and numbers.</p>
+            </x-slot:header>
 
             @if ($errors->updatePassword->any())
-                <div role="alert" class="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-                    <ul class="list-disc pl-4 space-y-1">
+                <x-ui.alert variant="error" class="mb-4">
+                    <ul class="list-disc space-y-0.5 pl-4">
                         @foreach ($errors->updatePassword->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
-                </div>
+                </x-ui.alert>
             @endif
 
-            <form method="POST" action="{{ route('user-password.update') }}" class="mt-4 space-y-4">
+            <form method="POST" action="{{ route('user-password.update') }}" class="space-y-4">
                 @csrf
                 @method('PUT')
 
-                <div>
-                    <label for="current_password" class="block text-sm font-medium text-slate-700">Current password</label>
-                    <input id="current_password" type="password" name="current_password" required autocomplete="current-password"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-                </div>
+                <x-ui.input
+                    label="Current password"
+                    name="current_password"
+                    type="password"
+                    required
+                    autocomplete="current-password"
+                />
 
-                <div>
-                    <label for="password" class="block text-sm font-medium text-slate-700">New password</label>
-                    <input id="password" type="password" name="password" required autocomplete="new-password"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-                </div>
+                <x-ui.input
+                    label="New password"
+                    name="password"
+                    type="password"
+                    required
+                    autocomplete="new-password"
+                />
 
-                <div>
-                    <label for="password_confirmation" class="block text-sm font-medium text-slate-700">Confirm new password</label>
-                    <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password"
-                           class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900">
-                </div>
+                <x-ui.input
+                    label="Confirm new password"
+                    name="password_confirmation"
+                    type="password"
+                    required
+                    autocomplete="new-password"
+                />
 
-                <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
-                    Update password
-                </button>
+                <div class="pt-1">
+                    <x-ui.button type="submit">Update password</x-ui.button>
+                </div>
             </form>
-        </section>
+        </x-ui.card>
     </div>
 </x-layouts.app>

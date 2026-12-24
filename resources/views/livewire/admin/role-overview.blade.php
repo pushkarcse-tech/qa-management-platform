@@ -1,57 +1,87 @@
 <div class="space-y-6">
-    <section class="rounded-lg border border-slate-200 bg-white p-5">
-        <h2 class="text-sm font-semibold text-slate-900">Confirmed D-05 Global Bypass Allowlist</h2>
-        <p class="mt-1 text-xs text-slate-500">
-            Super Admin may bypass project membership only for these 8 explicitly enumerated permissions.
-            Every bypass is audited. <code class="font-mono">project.member.manage</code> does not grant access to tickets, attachments, releases, or private chat history.
-        </p>
-        <div class="mt-3 flex flex-wrap gap-2">
+    <x-ui.card>
+        <x-slot:header>
+            <div class="flex items-center gap-2">
+                <h3 class="text-sm font-semibold text-slate-900">D-05 Global Super Admin Bypass Allowlist</h3>
+                <x-ui.badge variant="warning">Audited</x-ui.badge>
+            </div>
+            <p class="mt-0.5 text-xs text-slate-500">
+                Super Admin may bypass project membership only for these 8 explicitly enumerated permissions.
+                <code class="rounded bg-slate-100 px-1 py-0.5 font-mono text-[11px] text-slate-800">project.member.manage</code>
+                never grants access to project tickets, attachments, releases, or private chat history.
+            </p>
+        </x-slot:header>
+
+        <div class="flex flex-wrap gap-2">
             @foreach ($bypassPermissions as $perm)
-                <span class="rounded bg-amber-50 px-2.5 py-1 font-mono text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">
-                    {{ $perm }}
-                </span>
+                <x-ui.badge variant="warning" mono>{{ $perm }}</x-ui.badge>
             @endforeach
         </div>
-    </section>
+    </x-ui.card>
 
-    <section class="space-y-4">
-        <h2 class="text-sm font-semibold text-slate-900">Global Roles (Scope ID: 0)</h2>
-        @forelse ($globalRoles as $role)
-            <div class="rounded-lg border border-slate-200 bg-white p-5">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-900">{{ $role->name }}</h3>
-                    <span class="text-xs text-slate-500">{{ $role->permissions->count() }} permissions</span>
-                </div>
-                <div class="mt-3 flex flex-wrap gap-1.5">
-                    @foreach ($role->permissions->sortBy('name') as $permission)
-                        <span class="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">{{ $permission->name }}</span>
-                    @endforeach
-                </div>
-            </div>
-        @empty
-            <p class="text-sm text-slate-500">No global roles seeded.</p>
-        @endforelse
-    </section>
-
-    <section class="space-y-4">
+    <div class="space-y-3">
         <div>
-            <h2 class="text-sm font-semibold text-slate-900">Project Role Templates</h2>
-            <p class="text-xs text-slate-500">Assignable per project once Phase 2 project membership management is implemented. Cannot be assigned in global scope.</p>
+            <h3 class="text-sm font-semibold text-slate-900">Global Administrative Roles</h3>
+            <p class="text-xs text-slate-500">Stored under scope ID <code class="font-mono">0</code>. Separate from project membership.</p>
         </div>
-        @forelse ($projectTemplateRoles as $role)
-            <div class="rounded-lg border border-slate-200 bg-white p-5">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-sm font-semibold text-slate-900">{{ $role->name }}</h3>
-                    <span class="text-xs text-slate-500">{{ $role->permissions->count() }} permissions</span>
-                </div>
-                <div class="mt-3 flex flex-wrap gap-1.5">
-                    @foreach ($role->permissions->sortBy('name') as $permission)
-                        <span class="rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700">{{ $permission->name }}</span>
-                    @endforeach
-                </div>
-            </div>
-        @empty
-            <p class="text-sm text-slate-500">No project role templates seeded.</p>
-        @endforelse
-    </section>
+
+        <div class="grid gap-4">
+            @forelse ($globalRoles as $role)
+                <x-ui.card>
+                    <x-slot:header>
+                        <div class="flex items-center gap-2.5">
+                            <h4 class="text-sm font-semibold text-slate-900">{{ $role->name }}</h4>
+                            <x-ui.badge variant="primary">Global</x-ui.badge>
+                        </div>
+                    </x-slot:header>
+                    <x-slot:actions>
+                        <span class="text-xs tabular-nums text-slate-500">{{ $role->permissions->count() }} permissions</span>
+                    </x-slot:actions>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        @foreach ($role->permissions->sortBy('name') as $permission)
+                            <x-ui.badge variant="neutral" mono>{{ $permission->name }}</x-ui.badge>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @empty
+                <x-ui.card>
+                    <x-ui.empty-state title="No global roles seeded" description="Run the role and permission seeder to initialize defaults." />
+                </x-ui.card>
+            @endforelse
+        </div>
+    </div>
+
+    <div class="space-y-3">
+        <div>
+            <h3 class="text-sm font-semibold text-slate-900">Project-Template Roles</h3>
+            <p class="text-xs text-slate-500">Reusable templates assignable strictly within a project scope. Cannot be assigned globally.</p>
+        </div>
+
+        <div class="grid gap-4 md:grid-cols-2">
+            @forelse ($projectTemplateRoles as $role)
+                <x-ui.card>
+                    <x-slot:header>
+                        <div class="flex items-center gap-2.5">
+                            <h4 class="text-sm font-semibold text-slate-900">{{ $role->name }}</h4>
+                            <x-ui.badge variant="info">Project Template</x-ui.badge>
+                        </div>
+                    </x-slot:header>
+                    <x-slot:actions>
+                        <span class="text-xs tabular-nums text-slate-500">{{ $role->permissions->count() }} permissions</span>
+                    </x-slot:actions>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        @foreach ($role->permissions->sortBy('name') as $permission)
+                            <x-ui.badge variant="neutral" mono>{{ $permission->name }}</x-ui.badge>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @empty
+                <x-ui.card class="md:col-span-2">
+                    <x-ui.empty-state title="No project role templates seeded" description="Run the role and permission seeder to initialize defaults." />
+                </x-ui.card>
+            @endforelse
+        </div>
+    </div>
 </div>
