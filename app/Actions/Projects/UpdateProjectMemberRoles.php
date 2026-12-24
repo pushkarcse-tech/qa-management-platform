@@ -2,6 +2,7 @@
 
 namespace App\Actions\Projects;
 
+use App\Enums\DefaultRole;
 use App\Enums\PermissionKey;
 use App\Models\Project;
 use App\Models\ProjectMember;
@@ -47,12 +48,13 @@ final class UpdateProjectMemberRoles
             ->whereIn('id', $roleIds)
             ->where('guard_name', 'web')
             ->whereNull('project_id')
+            ->whereNotIn('name', DefaultRole::LEGACY_ROLES)
             ->pluck('id')
             ->all();
 
         if (count($validRoleIds) !== count($roleIds)) {
             throw ValidationException::withMessages([
-                'role_ids' => __('Only project-template roles may be assigned inside a project.'),
+                'role_ids' => __('Only active project roles (QA Manager, QA Tester) may be assigned inside a project.'),
             ]);
         }
 

@@ -102,20 +102,21 @@ class PermissionIsolationTest extends TestCase
     {
         $user = User::factory()->create(['is_active' => true]);
 
-        // Developer in Project 1; read-only Project Manager in Project 2
-        $this->scopeService->syncProjectRoles($user, 1, [DefaultRole::DEVELOPER->value]);
-        $this->scopeService->syncProjectRoles($user, 2, [DefaultRole::PROJECT_MANAGER->value]);
+        // QA Manager in Project 1; QA Tester in Project 2
+        $this->scopeService->syncProjectRoles($user, 1, [DefaultRole::QA_MANAGER->value]);
+        $this->scopeService->syncProjectRoles($user, 2, [DefaultRole::QA_TESTER->value]);
 
         // Repeatedly flip scopes on the SAME model instance
-        $this->assertTrue($this->scopeService->hasProjectPermission($user, 1, PermissionKey::TICKET_RESOLVE));
-        $this->assertTrue($this->scopeService->hasProjectPermission($user, 1, PermissionKey::RELEASE_PUBLISH));
+        $this->assertTrue($this->scopeService->hasProjectPermission($user, 1, PermissionKey::TEST_CASE_ASSIGN));
+        $this->assertTrue($this->scopeService->hasProjectPermission($user, 1, PermissionKey::TEST_EXECUTION_REVIEW));
 
-        $this->assertFalse($this->scopeService->hasProjectPermission($user, 2, PermissionKey::TICKET_RESOLVE));
-        $this->assertFalse($this->scopeService->hasProjectPermission($user, 2, PermissionKey::RELEASE_PUBLISH));
-        $this->assertTrue($this->scopeService->hasProjectPermission($user, 2, PermissionKey::DASHBOARD_EXPORT));
+        $this->assertFalse($this->scopeService->hasProjectPermission($user, 2, PermissionKey::TEST_CASE_ASSIGN));
+        $this->assertFalse($this->scopeService->hasProjectPermission($user, 2, PermissionKey::TEST_EXECUTION_REVIEW));
+        $this->assertTrue($this->scopeService->hasProjectPermission($user, 2, PermissionKey::TEST_EXECUTION_CREATE));
 
-        // Project 1 should NOT have Project 2's dashboard.export
-        $this->assertFalse($this->scopeService->hasProjectPermission($user, 1, PermissionKey::DASHBOARD_EXPORT));
+        // Project 1 has DASHBOARD_EXPORT; Project 2 does not
+        $this->assertTrue($this->scopeService->hasProjectPermission($user, 1, PermissionKey::DASHBOARD_EXPORT));
+        $this->assertFalse($this->scopeService->hasProjectPermission($user, 2, PermissionKey::DASHBOARD_EXPORT));
 
         // Project 3 (unassigned) has nothing
         $this->assertFalse($this->scopeService->hasProjectPermission($user, 3, PermissionKey::TICKET_VIEW));
@@ -132,19 +133,19 @@ class PermissionIsolationTest extends TestCase
 
         $this->scopeService->syncProjectRoles($user, 10, [
             DefaultRole::QA_TESTER->value,
-            DefaultRole::DEVELOPER->value,
+            DefaultRole::QA_MANAGER->value,
         ]);
 
         // From QA Tester
         $this->assertTrue($this->scopeService->hasProjectPermission($user, 10, PermissionKey::TICKET_CREATE));
-        $this->assertTrue($this->scopeService->hasProjectPermission($user, 10, PermissionKey::TICKET_REVERIFY));
+        $this->assertTrue($this->scopeService->hasProjectPermission($user, 10, PermissionKey::TEST_EXECUTION_CREATE));
 
-        // From Developer
-        $this->assertTrue($this->scopeService->hasProjectPermission($user, 10, PermissionKey::TICKET_PICK));
-        $this->assertTrue($this->scopeService->hasProjectPermission($user, 10, PermissionKey::RELEASE_PUBLISH));
+        // From QA Manager
+        $this->assertTrue($this->scopeService->hasProjectPermission($user, 10, PermissionKey::TEST_CASE_ASSIGN));
+        $this->assertTrue($this->scopeService->hasProjectPermission($user, 10, PermissionKey::TICKET_REOPEN_CLOSED));
 
-        // From neither
-        $this->assertFalse($this->scopeService->hasProjectPermission($user, 10, PermissionKey::TICKET_REOPEN_CLOSED));
+        // Global-only still denied in project scope
+        $this->assertFalse($this->scopeService->hasProjectPermission($user, 10, PermissionKey::USER_INVITE));
     }
 
     public function test_global_role_cannot_be_assigned_to_project_and_project_template_cannot_be_assigned_globally(): void
@@ -159,14 +160,14 @@ class PermissionIsolationTest extends TestCase
         }
 
         $this->expectException(InvalidArgumentException::class);
-        $this->scopeService->syncGlobalRoles($user, [DefaultRole::DEVELOPER->value]);
+        $this->scopeService->syncGlobalRoles($user, [DefaultRole::QA_MANAGER->value]);
     }
 
     public function test_inactive_user_loses_all_permission_checks_immediately(): void
     {
         $admin = User::factory()->inactive()->create();
         $this->scopeService->syncGlobalRoles($admin, [DefaultRole::SUPER_ADMIN->value]);
-        $this->scopeService->syncProjectRoles($admin, 1, [DefaultRole::DEVELOPER->value]);
+        $this->scopeService->syncProjectRoles($admin, 1, [DefaultRole::QA_MANAGER->value]);
 
         $this->assertFalse($this->scopeService->hasGlobalPermission($admin, PermissionKey::USER_INVITE));
         $this->assertFalse($this->scopeService->hasProjectPermission($admin, 1, PermissionKey::TICKET_VIEW));
@@ -176,7 +177,7 @@ class PermissionIsolationTest extends TestCase
     public function test_non_admin_receives_403_on_all_admin_routes(): void
     {
         $dev = User::factory()->create(['is_active' => true]);
-        $this->scopeService->syncProjectRoles($dev, 1, [DefaultRole::DEVELOPER->value]);
+        $this->scopeService->syncProjectRoles($dev, 1, [DefaultRole::QA_MANAGER->value]);
 
         $this->actingAs($dev)->get(route('admin.users.index'))->assertForbidden();
         $this->actingAs($dev)->get(route('admin.roles.index'))->assertForbidden();

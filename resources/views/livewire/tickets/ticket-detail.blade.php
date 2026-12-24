@@ -218,29 +218,11 @@
                 </dl>
             </x-ui.card>
 
-            @can('assign', $ticket)
-                <x-ui.card>
-                    <x-slot:header>
-                        <h3 class="text-sm font-semibold text-slate-900">Assign Primary Owner</h3>
-                    </x-slot:header>
-                    <form wire:submit="reassign" class="space-y-3">
-                        <x-ui.select label="Developer" wire:model="assigneeId">
-                            <option value="">Select member...</option>
-                            @foreach ($activeMembers as $member)
-                                <option value="{{ $member->id }}">{{ $member->name }}</option>
-                            @endforeach
-                        </x-ui.select>
-                        <x-ui.input label="Reason (optional)" wire:model="assignReason" placeholder="Handoff reason..." />
-                        <x-ui.button type="submit" variant="secondary" size="sm" class="w-full">Assign owner</x-ui.button>
-                    </form>
-                </x-ui.card>
-            @endcan
-
             @can('reassignReverification', $ticket)
                 <x-ui.card>
                     <x-slot:header>
                         <h3 class="text-sm font-semibold text-slate-900">Reassign Reverification (D-10)</h3>
-                        <p class="text-xs text-slate-500">QA Head only; mandatory reason recorded.</p>
+                        <p class="text-xs text-slate-500">QA Manager only; mandatory reason recorded.</p>
                     </x-slot:header>
                     <form wire:submit="reassignReverification" class="space-y-3">
                         <x-ui.select label="QA Tester" wire:model="reverifyTesterId">

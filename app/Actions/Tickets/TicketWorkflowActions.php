@@ -182,7 +182,7 @@ final class TicketWorkflowActions
     }
 
     /**
-     * D-10: QA Head may reassign reverification to another active QA member in the same project
+     * D-10: QA Manager may reassign reverification to another active QA member in the same project
      * with mandatory reason and audit history.
      */
     public function reassignReverification(User $actor, Ticket $ticket, User $newTester, string $reason): Ticket

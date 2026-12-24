@@ -4,7 +4,7 @@ namespace App\Enums;
 
 enum PermissionKey: string
 {
-    // Global administration (D-05 bypass list)
+    // Global administration (exact 8 D-05 bypass keys)
     case USER_MANAGE = 'user.manage';
     case USER_INVITE = 'user.invite';
     case ROLE_MANAGE = 'role.manage';
@@ -19,13 +19,14 @@ enum PermissionKey: string
     case USER_DEACTIVATE = 'user.deactivate';
     case SETTINGS_MANAGE = 'settings.manage';
 
-    // Project-scoped permissions (enforced in later phases)
+    // Project-scoped permissions
     case PROJECT_VIEW = 'project.view';
     case PROJECT_UPDATE = 'project.update';
 
     case TICKET_VIEW = 'ticket.view';
     case TICKET_CREATE = 'ticket.create';
     case TICKET_UPDATE = 'ticket.update';
+    case TICKET_APPROVE = 'ticket.approve';
     case TICKET_PICK = 'ticket.pick';
     case TICKET_ASSIGN = 'ticket.assign';
     case TICKET_MARK_VALID = 'ticket.mark_valid';
@@ -40,6 +41,18 @@ enum PermissionKey: string
     case TICKET_ATTACHMENT_UPLOAD = 'ticket.attachment.upload';
     case TICKET_ATTACHMENT_DOWNLOAD = 'ticket.attachment.download';
 
+    // Test Case Management (Phase B)
+    case TEST_CASE_VIEW = 'test_case.view';
+    case TEST_CASE_CREATE = 'test_case.create';
+    case TEST_CASE_UPDATE = 'test_case.update';
+    case TEST_CASE_ASSIGN = 'test_case.assign';
+
+    // Test Execution (Phase C)
+    case TEST_EXECUTION_VIEW = 'test_execution.view';
+    case TEST_EXECUTION_CREATE = 'test_execution.create';
+    case TEST_EXECUTION_REVIEW = 'test_execution.review';
+
+    // Deferred/future module keys
     case APPROVAL_ACT = 'approval.act';
     case APPROVAL_DELEGATE = 'approval.delegate';
 
@@ -91,7 +104,7 @@ enum PermissionKey: string
     }
 
     /**
-     * Group permissions by functional module for the Phase 2 permission matrix UI.
+     * Group permissions by functional module for the permission matrix UI.
      *
      * @return array<string, list<self>>
      */
@@ -121,11 +134,7 @@ enum PermissionKey: string
                 self::TICKET_VIEW,
                 self::TICKET_CREATE,
                 self::TICKET_UPDATE,
-                self::TICKET_PICK,
-                self::TICKET_ASSIGN,
-                self::TICKET_MARK_VALID,
-                self::TICKET_MARK_INVALID,
-                self::TICKET_RESOLVE,
+                self::TICKET_APPROVE,
                 self::TICKET_REVERIFY,
                 self::TICKET_REASSIGN_REVERIFICATION,
                 self::TICKET_REOPEN,
@@ -134,6 +143,17 @@ enum PermissionKey: string
                 self::TICKET_COMMENT,
                 self::TICKET_ATTACHMENT_UPLOAD,
                 self::TICKET_ATTACHMENT_DOWNLOAD,
+            ],
+            'Test Cases (Scoped)' => [
+                self::TEST_CASE_VIEW,
+                self::TEST_CASE_CREATE,
+                self::TEST_CASE_UPDATE,
+                self::TEST_CASE_ASSIGN,
+            ],
+            'Test Executions (Scoped)' => [
+                self::TEST_EXECUTION_VIEW,
+                self::TEST_EXECUTION_CREATE,
+                self::TEST_EXECUTION_REVIEW,
             ],
             'Approvals (Scoped)' => [
                 self::APPROVAL_ACT,
@@ -145,12 +165,6 @@ enum PermissionKey: string
                 self::GROUP_ADD_MEMBER,
                 self::GROUP_REMOVE_MEMBER,
                 self::GROUP_MESSAGE,
-            ],
-            'Releases (Scoped)' => [
-                self::RELEASE_VIEW,
-                self::RELEASE_CREATE,
-                self::RELEASE_EDIT,
-                self::RELEASE_PUBLISH,
             ],
             'Dashboards & Reports (Scoped)' => [
                 self::DASHBOARD_VIEW,

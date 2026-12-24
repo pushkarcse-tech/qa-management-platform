@@ -178,10 +178,10 @@ class InvitationTest extends TestCase
     {
         Notification::fake();
 
-        $developerRole = Role::query()->where('name', DefaultRole::DEVELOPER->value)->whereNull('project_id')->firstOrFail();
+        $qaManagerRole = Role::query()->where('name', DefaultRole::QA_MANAGER->value)->whereNull('project_id')->firstOrFail();
 
         try {
-            app(InviteUser::class)->handle($this->admin, 'someone@example.com', [$developerRole->id]);
+            app(InviteUser::class)->handle($this->admin, 'someone@example.com', [$qaManagerRole->id]);
             $this->fail('Expected ValidationException when inviting with a project-template role.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('role_ids', $e->errors());

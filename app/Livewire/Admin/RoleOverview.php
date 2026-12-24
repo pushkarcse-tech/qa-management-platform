@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin;
 
 use App\Actions\Roles\UpdateRolePermissions;
+use App\Enums\DefaultRole;
 use App\Enums\GlobalBypassPermission;
 use App\Enums\PermissionKey;
 use App\Models\User;
@@ -63,6 +64,14 @@ class RoleOverview extends Component
             ->with('permissions')
             ->where('guard_name', 'web')
             ->whereNull('project_id')
+            ->whereNotIn('name', DefaultRole::LEGACY_ROLES)
+            ->orderBy('name')
+            ->get();
+
+        $legacyRoles = Role::query()
+            ->where('guard_name', 'web')
+            ->whereNull('project_id')
+            ->whereIn('name', DefaultRole::LEGACY_ROLES)
             ->orderBy('name')
             ->get();
 
@@ -74,6 +83,7 @@ class RoleOverview extends Component
         return view('livewire.admin.role-overview', [
             'globalRoles' => $globalRoles,
             'projectTemplateRoles' => $projectTemplateRoles,
+            'legacyRoles' => $legacyRoles,
             'permissionGroups' => PermissionKey::grouped(),
             'matrix' => $matrix,
             'bypassPermissions' => GlobalBypassPermission::values(),

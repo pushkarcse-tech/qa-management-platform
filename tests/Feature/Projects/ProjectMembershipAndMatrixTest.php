@@ -33,11 +33,9 @@ class ProjectMembershipAndMatrixTest extends TestCase
 
     private Project $projectB;
 
-    private Role $devRole;
+    private Role $managerRole;
 
     private Role $qaRole;
-
-    private Role $pmRole;
 
     private Role $superAdminRole;
 
@@ -53,9 +51,8 @@ class ProjectMembershipAndMatrixTest extends TestCase
         $this->projectA = app(CreateProject::class)->handle($this->admin, ['name' => 'Alpha', 'code' => 'ALP']);
         $this->projectB = app(CreateProject::class)->handle($this->admin, ['name' => 'Beta', 'code' => 'BET']);
 
-        $this->devRole = Role::query()->where('name', DefaultRole::DEVELOPER->value)->whereNull('project_id')->firstOrFail();
+        $this->managerRole = Role::query()->where('name', DefaultRole::QA_MANAGER->value)->whereNull('project_id')->firstOrFail();
         $this->qaRole = Role::query()->where('name', DefaultRole::QA_TESTER->value)->whereNull('project_id')->firstOrFail();
-        $this->pmRole = Role::query()->where('name', DefaultRole::PROJECT_MANAGER->value)->whereNull('project_id')->firstOrFail();
         $this->superAdminRole = Role::query()->where('name', DefaultRole::SUPER_ADMIN->value)->where('project_id', ProjectScopeResolver::GLOBAL_SCOPE_ID)->firstOrFail();
     }
 
@@ -63,33 +60,33 @@ class ProjectMembershipAndMatrixTest extends TestCase
     {
         $user = User::factory()->create(['is_active' => true]);
 
-        // Add with Developer role
-        $member = app(AddProjectMember::class)->handle($this->admin, $this->projectA, $user, [$this->devRole->id]);
+        // Add with QA Tester role
+        $member = app(AddProjectMember::class)->handle($this->admin, $this->projectA, $user, [$this->qaRole->id]);
         $this->assertTrue($this->projectA->hasActiveMember($user));
-        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TICKET_RESOLVE));
-        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TICKET_REVERIFY));
+        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TEST_EXECUTION_CREATE));
+        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TEST_CASE_ASSIGN));
         $this->assertDatabaseHas('audit_logs', ['action' => 'project.member.added', 'subject_id' => $this->projectA->id]);
 
-        // Add QA Tester too (D-04 union)
-        app(UpdateProjectMemberRoles::class)->handle($this->admin, $this->projectA, $member, [$this->devRole->id, $this->qaRole->id]);
-        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TICKET_RESOLVE));
-        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TICKET_REVERIFY));
+        // Add QA Manager too (D-04 union)
+        app(UpdateProjectMemberRoles::class)->handle($this->admin, $this->projectA, $member, [$this->qaRole->id, $this->managerRole->id]);
+        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TEST_EXECUTION_CREATE));
+        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TEST_CASE_ASSIGN));
         $this->assertDatabaseHas('audit_logs', ['action' => 'project.member.roles_updated', 'subject_id' => $this->projectA->id]);
 
         // Remove immediately revokes access and clears Spatie project roles (D-26)
         app(RemoveProjectMember::class)->handle($this->admin, $this->projectA, $member);
         $this->assertFalse($this->projectA->hasActiveMember($user));
         $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::PROJECT_VIEW));
-        $this->assertFalse($this->scopeService->hasProjectPermission($user, $this->projectA->id, PermissionKey::TICKET_RESOLVE));
+        $this->assertFalse($this->scopeService->hasProjectPermission($user, $this->projectA->id, PermissionKey::TEST_CASE_ASSIGN));
         $this->assertCount(0, $this->scopeService->projectRolesFor($user, $this->projectA->id));
         $this->actingAs($user)->get(route('projects.show', $this->projectA))->assertForbidden();
         $this->assertDatabaseHas('audit_logs', ['action' => 'project.member.removed', 'subject_id' => $this->projectA->id]);
 
-        // Re-add cleanly reactivates membership with new role only
-        app(AddProjectMember::class)->handle($this->admin, $this->projectA, $user, [$this->pmRole->id]);
+        // Re-add cleanly reactivates membership with QA Tester role only
+        app(AddProjectMember::class)->handle($this->admin, $this->projectA, $user, [$this->qaRole->id]);
         $this->assertTrue($this->projectA->hasActiveMember($user));
-        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::DASHBOARD_EXPORT));
-        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TICKET_RESOLVE));
+        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TEST_EXECUTION_CREATE));
+        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TEST_CASE_ASSIGN));
     }
 
     public function test_inactive_user_and_global_roles_are_rejected_for_project_membership(): void
@@ -97,7 +94,7 @@ class ProjectMembershipAndMatrixTest extends TestCase
         $inactive = User::factory()->inactive()->create();
 
         try {
-            app(AddProjectMember::class)->handle($this->admin, $this->projectA, $inactive, [$this->devRole->id]);
+            app(AddProjectMember::class)->handle($this->admin, $this->projectA, $inactive, [$this->qaRole->id]);
             $this->fail('Expected ValidationException when adding inactive user.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('user_id', $e->errors());
@@ -113,13 +110,13 @@ class ProjectMembershipAndMatrixTest extends TestCase
     {
         $user = User::factory()->create(['is_active' => true]);
 
-        app(AddProjectMember::class)->handle($this->admin, $this->projectA, $user, [$this->devRole->id]);
-        app(AddProjectMember::class)->handle($this->admin, $this->projectB, $user, [$this->pmRole->id]);
+        app(AddProjectMember::class)->handle($this->admin, $this->projectA, $user, [$this->managerRole->id]);
+        app(AddProjectMember::class)->handle($this->admin, $this->projectB, $user, [$this->qaRole->id]);
 
-        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TICKET_RESOLVE));
-        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectB, PermissionKey::TICKET_RESOLVE));
-        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectB, PermissionKey::DASHBOARD_EXPORT));
-        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::DASHBOARD_EXPORT));
+        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::TEST_CASE_ASSIGN));
+        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectB, PermissionKey::TEST_CASE_ASSIGN));
+        $this->assertTrue($this->scopeService->hasActiveProjectPermission($user, $this->projectA, PermissionKey::DASHBOARD_EXPORT));
+        $this->assertFalse($this->scopeService->hasActiveProjectPermission($user, $this->projectB, PermissionKey::DASHBOARD_EXPORT));
 
         $this->actingAs($user)->get(route('projects.show', $this->projectA))->assertOk();
         $this->actingAs($user)->get(route('projects.show', $this->projectB))->assertOk();
@@ -135,15 +132,15 @@ class ProjectMembershipAndMatrixTest extends TestCase
 
     public function test_permission_matrix_enforces_d05_boundaries_and_audits_changes(): void
     {
-        // Allowed: toggle a scoped permission on Developer template
-        $this->assertFalse($this->devRole->hasPermissionTo('project.update'));
+        // Allowed: toggle a scoped permission on QA Tester template
+        $this->assertFalse($this->qaRole->hasPermissionTo('project.update'));
 
         Livewire::actingAs($this->admin)
             ->test(RoleOverview::class)
-            ->call('togglePermission', $this->devRole->id, 'project.update');
+            ->call('togglePermission', $this->qaRole->id, 'project.update');
 
-        $this->assertTrue($this->devRole->fresh()->hasPermissionTo('project.update'));
-        $this->assertDatabaseHas('audit_logs', ['action' => 'role.permission_granted', 'subject_id' => $this->devRole->id]);
+        $this->assertTrue($this->qaRole->fresh()->hasPermissionTo('project.update'));
+        $this->assertDatabaseHas('audit_logs', ['action' => 'role.permission_granted', 'subject_id' => $this->qaRole->id]);
 
         // Blocked: Super Admin cannot be granted project content permissions
         try {
@@ -155,6 +152,6 @@ class ProjectMembershipAndMatrixTest extends TestCase
 
         // Blocked: Project template cannot be granted global administrative permissions
         $this->expectException(ValidationException::class);
-        app(UpdateRolePermissions::class)->toggle($this->admin, $this->devRole, PermissionKey::USER_INVITE->value);
+        app(UpdateRolePermissions::class)->toggle($this->admin, $this->qaRole, PermissionKey::USER_INVITE->value);
     }
 }

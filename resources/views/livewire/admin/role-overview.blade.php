@@ -113,4 +113,12 @@
             </table>
         </div>
     </x-ui.card>
+
+    @if ($legacyRoles->isNotEmpty())
+        <x-ui.alert variant="info" title="Legacy roles preserved for historical records">
+            The following former roles remain in the database to preserve existing audit and membership history, but are excluded from new project assignments:
+            <span class="font-medium">{{ $legacyRoles->pluck('name')->implode(', ') }}</span>.
+            <strong>QA Head</strong> and <strong>Project Manager</strong> were consolidated into <strong>QA Manager</strong>.
+        </x-ui.alert>
+    @endif
 </div>

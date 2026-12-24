@@ -5,6 +5,7 @@ namespace App\Livewire\Projects;
 use App\Actions\Projects\AddProjectMember;
 use App\Actions\Projects\RemoveProjectMember;
 use App\Actions\Projects\UpdateProjectMemberRoles;
+use App\Enums\DefaultRole;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
@@ -208,6 +209,7 @@ class ProjectMembersManager extends Component
         $projectRoles = Role::query()
             ->where('guard_name', 'web')
             ->whereNull('project_id')
+            ->whereNotIn('name', DefaultRole::LEGACY_ROLES)
             ->orderBy('name')
             ->get();
 

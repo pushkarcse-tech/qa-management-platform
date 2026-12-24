@@ -146,9 +146,9 @@ class ProjectManagementTest extends TestCase
         $projectA = app(CreateProject::class)->handle($this->admin, ['name' => 'Project Alpha', 'code' => 'ALP']);
         $projectB = app(CreateProject::class)->handle($this->admin, ['name' => 'Project Beta', 'code' => 'BET']);
 
-        $devRole = Role::query()->where('name', DefaultRole::DEVELOPER->value)->whereNull('project_id')->firstOrFail();
+        $qaTesterRole = Role::query()->where('name', DefaultRole::QA_TESTER->value)->whereNull('project_id')->firstOrFail();
         $member = User::factory()->create(['is_active' => true]);
-        app(AddProjectMember::class)->handle($this->admin, $projectA, $member, [$devRole->id]);
+        app(AddProjectMember::class)->handle($this->admin, $projectA, $member, [$qaTesterRole->id]);
 
         $this->actingAs($member)
             ->get(route('projects.index'))
@@ -173,20 +173,20 @@ class ProjectManagementTest extends TestCase
     {
         $project = app(CreateProject::class)->handle($this->admin, ['name' => 'Editable', 'code' => 'EDT']);
 
-        $devRole = Role::query()->where('name', DefaultRole::DEVELOPER->value)->whereNull('project_id')->firstOrFail();
-        $dev = User::factory()->create(['is_active' => true]);
-        app(AddProjectMember::class)->handle($this->admin, $project, $dev, [$devRole->id]);
+        $qaTesterRole = Role::query()->where('name', DefaultRole::QA_TESTER->value)->whereNull('project_id')->firstOrFail();
+        $tester = User::factory()->create(['is_active' => true]);
+        app(AddProjectMember::class)->handle($this->admin, $project, $tester, [$qaTesterRole->id]);
 
-        // Developer does NOT have project.update by default
-        $this->actingAs($dev)->get(route('projects.settings', $project))->assertForbidden();
+        // QA Tester does NOT have project.update by default
+        $this->actingAs($tester)->get(route('projects.settings', $project))->assertForbidden();
 
-        // Grant project.update to Developer template role temporarily
-        $devRole->givePermissionTo('project.update');
+        // Grant project.update to QA Tester template role temporarily
+        $qaTesterRole->givePermissionTo('project.update');
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $this->actingAs($dev)->get(route('projects.settings', $project))->assertOk();
+        $this->actingAs($tester)->get(route('projects.settings', $project))->assertOk();
 
-        $updated = app(UpdateProject::class)->handle($dev, $project, [
+        $updated = app(UpdateProject::class)->handle($tester, $project, [
             'name' => 'Editable Renamed',
             'description' => 'Updated desc',
             'timezone' => 'UTC',
@@ -195,9 +195,9 @@ class ProjectManagementTest extends TestCase
         $this->assertSame('EDT', $updated->code); // immutable
         $this->assertSame('UTC', $updated->timezone);
 
-        $module = app(ManageProjectTaxonomy::class)->addItem($dev, $updated, 'module', 'Billing');
+        $module = app(ManageProjectTaxonomy::class)->addItem($tester, $updated, 'module', 'Billing');
         $this->assertTrue($module->is_active);
-        app(ManageProjectTaxonomy::class)->toggleActive($dev, $updated, 'module', $module->id);
+        app(ManageProjectTaxonomy::class)->toggleActive($tester, $updated, 'module', $module->id);
         $this->assertFalse($module->fresh()->is_active);
 
         $this->assertDatabaseHas('audit_logs', ['action' => 'project.updated', 'subject_id' => $project->id]);
@@ -206,16 +206,16 @@ class ProjectManagementTest extends TestCase
         // Archiving blocks further edits
         app(ArchiveProject::class)->handle($this->admin, $updated);
         $this->expectException(AuthorizationException::class);
-        app(UpdateProject::class)->handle($dev, $updated->fresh(), ['name' => 'Should Fail', 'timezone' => 'UTC']);
+        app(UpdateProject::class)->handle($tester, $updated->fresh(), ['name' => 'Should Fail', 'timezone' => 'UTC']);
     }
 
     public function test_inactive_user_cannot_access_project_routes(): void
     {
         $project = app(CreateProject::class)->handle($this->admin, ['name' => 'Secured', 'code' => 'SEC']);
-        $devRole = Role::query()->where('name', DefaultRole::DEVELOPER->value)->whereNull('project_id')->firstOrFail();
+        $qaTesterRole = Role::query()->where('name', DefaultRole::QA_TESTER->value)->whereNull('project_id')->firstOrFail();
 
         $user = User::factory()->create(['is_active' => true]);
-        app(AddProjectMember::class)->handle($this->admin, $project, $user, [$devRole->id]);
+        app(AddProjectMember::class)->handle($this->admin, $project, $user, [$qaTesterRole->id]);
 
         $user->forceFill(['is_active' => false, 'deactivated_at' => now()])->save();
 

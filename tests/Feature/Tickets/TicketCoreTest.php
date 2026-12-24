@@ -58,8 +58,11 @@ class TicketCoreTest extends TestCase
         $this->projectB = app(CreateProject::class)->handle($this->admin, ['name' => 'Beta', 'code' => 'BET']);
 
         $qaRole = Role::query()->where('name', DefaultRole::QA_TESTER->value)->whereNull('project_id')->firstOrFail();
-        $qaHeadRole = Role::query()->where('name', DefaultRole::QA_HEAD->value)->whereNull('project_id')->firstOrFail();
-        $devRole = Role::query()->where('name', DefaultRole::DEVELOPER->value)->whereNull('project_id')->firstOrFail();
+        $qaHeadRole = Role::query()->where('name', DefaultRole::QA_MANAGER->value)->whereNull('project_id')->firstOrFail();
+        $devRole = Role::query()->firstOrCreate(
+            ['name' => 'Legacy Workflow Actor', 'guard_name' => 'web', 'project_id' => null],
+        );
+        $devRole->syncPermissions(['project.view', 'ticket.view', 'ticket.pick', 'ticket.assign', 'ticket.mark_valid', 'ticket.mark_invalid', 'ticket.resolve', 'ticket.comment']);
 
         $this->qa = User::factory()->create(['is_active' => true]);
         $this->qa2 = User::factory()->create(['is_active' => true]);
