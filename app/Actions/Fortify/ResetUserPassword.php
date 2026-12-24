@@ -5,6 +5,7 @@ namespace App\Actions\Fortify;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Contracts\ResetsUserPasswords;
 
@@ -22,6 +23,7 @@ class ResetUserPassword implements ResetsUserPasswords
         DB::transaction(function () use ($user, $input): void {
             $user->forceFill([
                 'password' => $input['password'],
+                'remember_token' => Str::random(60),
             ])->save();
 
             // Invalidate existing database sessions after a password reset.

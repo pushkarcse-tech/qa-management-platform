@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnsureRequestId::class);
+        $middleware->web(append: [
+            EnsureUserIsActive::class,
+        ]);
 
         $middleware->alias([
             'active' => EnsureUserIsActive::class,

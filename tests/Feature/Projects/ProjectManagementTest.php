@@ -224,4 +224,24 @@ class ProjectManagementTest extends TestCase
         $this->assertFalse($this->scopeService->hasActiveProjectPermission($user->fresh(), $project, 'project.view'));
         $this->assertGreaterThan(0, AuditLog::query()->count());
     }
+
+    public function test_project_create_only_global_role_cannot_enumerate_non_member_projects(): void
+    {
+        app(CreateProject::class)->handle($this->admin, ['name' => 'Hidden Project', 'code' => 'HID']);
+
+        $creatorRole = Role::query()->create([
+            'name' => 'Project Creator',
+            'guard_name' => 'web',
+            'project_id' => 0,
+        ]);
+        $creatorRole->givePermissionTo('project.create');
+
+        $creator = User::factory()->create(['is_active' => true]);
+        $this->scopeService->syncGlobalRoles($creator, [$creatorRole->id]);
+
+        $this->actingAs($creator)
+            ->get(route('projects.index'))
+            ->assertOk()
+            ->assertDontSee('Hidden Project');
+    }
 }

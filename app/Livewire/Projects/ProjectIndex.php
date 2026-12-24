@@ -83,8 +83,8 @@ class ProjectIndex extends Component
         $canManageMembersGlobally = $scopeService->hasGlobalPermission($actor, PermissionKey::PROJECT_MEMBER_MANAGE);
         $canArchiveGlobally = $scopeService->hasGlobalPermission($actor, PermissionKey::PROJECT_ARCHIVE);
 
-        // Admins holding global project admin permissions see metadata-only rows for projects they are not members of (D-05).
-        $seesMetadataDirectory = $canCreate || $canManageMembersGlobally || $canArchiveGlobally;
+        // Admins holding global membership/archive permissions see metadata-only rows for projects they are not members of (D-05).
+        $seesMetadataDirectory = $canManageMembersGlobally || $canArchiveGlobally;
 
         $query = Project::query()
             ->withCount('activeMembers')

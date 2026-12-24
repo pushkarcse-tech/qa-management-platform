@@ -174,6 +174,33 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
+    public function test_password_reset_rotates_remember_token_and_inactive_users_are_blocked_on_fortify_routes(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'rotate@example.com',
+            'password' => Hash::make('OldStrongPass12'),
+            'remember_token' => 'old-remember-token-value',
+        ]);
+
+        $token = PasswordBroker::createToken($user);
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => 'rotate@example.com',
+            'password' => 'NewStrongPass99',
+            'password_confirmation' => 'NewStrongPass99',
+        ])->assertRedirect(route('login'));
+
+        $this->assertNotSame('old-remember-token-value', $user->fresh()->remember_token);
+
+        $user->forceFill(['is_active' => false, 'deactivated_at' => now()])->save();
+
+        $this->actingAs($user->fresh())
+            ->put(route('user-profile-information.update'), ['name' => 'Tampered', 'email' => 'rotate@example.com'])
+            ->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
     public function test_user_model_protects_sensitive_fields_from_mass_assignment(): void
     {
         $user = new User;

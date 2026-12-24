@@ -61,7 +61,11 @@ final class CreateProject
      */
     public function handle(User $actor, array $data): Project
     {
-        if (! $this->scopeService->authorizeGlobalBypass($actor, PermissionKey::PROJECT_CREATE)) {
+        if (! $this->scopeService->authorizeGlobalBypass(
+            $actor,
+            PermissionKey::PROJECT_CREATE,
+            context: ['operation' => 'project.create'],
+        )) {
             throw new AuthorizationException('You are not authorized to create projects.');
         }
 
