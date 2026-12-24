@@ -11,6 +11,7 @@
     $navCanAudit = $authUser ? $scopeService->hasGlobalPermission($authUser, \App\Enums\PermissionKey::AUDIT_VIEW) : false;
 
     $navCanApprovals = false;
+    $navCanAnalytics = false;
     $navUnreadChat = 0;
     if ($authUser) {
         $chatService = app(\App\Services\Chat\ProjectChatService::class);
@@ -24,6 +25,10 @@
         foreach ($myActiveProjects as $proj) {
             if (! $navCanApprovals && $scopeService->hasActiveProjectPermission($authUser, $proj, \App\Enums\PermissionKey::TICKET_APPROVE)) {
                 $navCanApprovals = true;
+            }
+            if (! $navCanAnalytics && ($scopeService->hasActiveProjectPermission($authUser, $proj, \App\Enums\PermissionKey::DASHBOARD_VIEW)
+                || $scopeService->hasActiveProjectPermission($authUser, $proj, \App\Enums\PermissionKey::TEST_EXECUTION_CREATE))) {
+                $navCanAnalytics = true;
             }
             $navUnreadChat += $chatService->unreadCountFor($authUser, $proj);
         }
@@ -171,6 +176,21 @@
                             @if ($navUnreadChat > 0)
                                 <span class="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white tabular-nums">{{ $navUnreadChat }}</span>
                             @endif
+                        </a>
+                    @endif
+
+                    @if ($navCanAnalytics && \Illuminate\Support\Facades\Route::has('analytics.index'))
+                        <a
+                            href="{{ route('analytics.index') }}"
+                            class="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('analytics.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900' }}"
+                        >
+                            <svg class="h-4 w-4 shrink-0 {{ request()->routeIs('analytics.*') ? 'text-brand-600' : 'text-slate-400' }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 3v18h18" />
+                                <path d="M18 17V9" />
+                                <path d="M13 17V5" />
+                                <path d="M8 17v-3" />
+                            </svg>
+                            <span>Analytics</span>
                         </a>
                     @endif
                 </div>

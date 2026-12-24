@@ -101,6 +101,11 @@ class Project extends Model
         return $this->hasMany(TestCase::class);
     }
 
+    public function releases(): HasMany
+    {
+        return $this->hasMany(Release::class)->orderByDesc('created_at')->orderByDesc('id');
+    }
+
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class)

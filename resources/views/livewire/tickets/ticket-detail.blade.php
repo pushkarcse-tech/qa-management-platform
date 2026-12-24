@@ -234,7 +234,7 @@
                     :project="$project"
                     :attachable-type="\App\Models\Attachment::TYPE_TICKET"
                     :attachable-id="$ticket->id"
-                    heading="Ticket Evidence &amp; Attachments"
+                    heading="Ticket Evidence & Attachments"
                     :key="'ticket-attachments-'.$ticket->id"
                 />
             @endif

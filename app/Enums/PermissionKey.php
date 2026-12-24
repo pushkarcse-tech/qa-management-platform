@@ -167,6 +167,12 @@ enum PermissionKey: string
                 self::GROUP_REMOVE_MEMBER,
                 self::GROUP_MESSAGE,
             ],
+            'Releases (Scoped)' => [
+                self::RELEASE_VIEW,
+                self::RELEASE_CREATE,
+                self::RELEASE_EDIT,
+                self::RELEASE_PUBLISH,
+            ],
             'Dashboards & Reports (Scoped)' => [
                 self::DASHBOARD_VIEW,
                 self::DASHBOARD_EXPORT,

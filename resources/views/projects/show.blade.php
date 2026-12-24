@@ -18,6 +18,9 @@
             @if (app(\App\Services\Chat\ProjectChatService::class)->activeMembership(auth()->user(), $project) !== null)
                 <x-ui.button variant="secondary" size="sm" :href="route('projects.chat', $project)">Chat</x-ui.button>
             @endif
+            @can('viewAny', [\App\Models\Release::class, $project])
+                <x-ui.button variant="secondary" size="sm" :href="route('projects.releases.index', $project)">Releases</x-ui.button>
+            @endcan
             <x-ui.button variant="secondary" size="sm" :href="route('projects.attachments', $project)">Attachments</x-ui.button>
             @if ($canUpdate)
                 <x-ui.button variant="secondary" size="sm" :href="route('projects.settings', $project)">Settings</x-ui.button>

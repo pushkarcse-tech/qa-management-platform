@@ -6,6 +6,7 @@ use App\Listeners\AuthAuditSubscriber;
 use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\Project;
+use App\Models\Release;
 use App\Models\TestCase;
 use App\Models\TestExecution;
 use App\Models\Ticket;
@@ -14,6 +15,7 @@ use App\Models\UserInvitation;
 use App\Policies\AttachmentPolicy;
 use App\Policies\AuditLogPolicy;
 use App\Policies\ProjectPolicy;
+use App\Policies\ReleasePolicy;
 use App\Policies\TestCasePolicy;
 use App\Policies\TestExecutionPolicy;
 use App\Policies\TicketPolicy;
@@ -50,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(TestCase::class, TestCasePolicy::class);
         Gate::policy(TestExecution::class, TestExecutionPolicy::class);
         Gate::policy(Attachment::class, AttachmentPolicy::class);
+        Gate::policy(Release::class, ReleasePolicy::class);
 
         Event::subscribe(AuthAuditSubscriber::class);
     }

@@ -6,6 +6,7 @@ use App\Enums\TicketReviewStatus;
 use App\Enums\TicketStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use LogicException;
 
@@ -106,6 +107,13 @@ class Ticket extends Model
     public function approvals(): HasMany
     {
         return $this->hasMany(TicketApproval::class)->orderByDesc('decided_at')->orderByDesc('id');
+    }
+
+    public function releases(): BelongsToMany
+    {
+        return $this->belongsToMany(Release::class, 'release_tickets')
+            ->withPivot(['added_by', 'created_at'])
+            ->orderByDesc('releases.id');
     }
 
     public function attachments(): HasMany
