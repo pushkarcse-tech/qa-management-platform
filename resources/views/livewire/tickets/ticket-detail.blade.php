@@ -9,6 +9,7 @@
 
     <x-ui.page-header :title="$ticket->code.' — '.$ticket->title">
         <x-slot:actions>
+            <x-ui.badge :variant="$ticket->review_status->badgeVariant()">{{ $ticket->review_status->label() }}</x-ui.badge>
             <x-ui.badge :variant="$ticket->status->badgeVariant()" dot>{{ $ticket->status->label() }}</x-ui.badge>
             @can('update', $ticket)
                 <x-ui.button variant="secondary" size="sm" :href="route('projects.tickets.edit', [$project, $ticket])">Edit</x-ui.button>
@@ -45,6 +46,36 @@
                     @endif
                 </x-ui.card>
             @endif
+
+            @can('reviewTicket', $ticket)
+                <x-ui.card>
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-slate-900">Ticket Review</h3>
+                        <p class="text-xs text-slate-500">Approve for testing, request clarification, or reject (distinct from Invalid). Comment mandatory for Reject / Clarify.</p>
+                    </x-slot:header>
+                    <div class="space-y-3">
+                        <x-ui.textarea label="Review comment" wire:model="reviewComment" rows="2" placeholder="Optional for Approve, mandatory for Clarify or Reject..." />
+                        <div class="flex flex-wrap gap-2">
+                            <x-ui.button size="sm" wire:click="reviewTicketDecision('approved')">Approve ticket</x-ui.button>
+                            <x-ui.button variant="secondary" size="sm" wire:click="reviewTicketDecision('sent_back')">Send back for clarification</x-ui.button>
+                            <x-ui.button variant="danger-outline" size="sm" wire:click="reviewTicketDecision('rejected')">Reject ticket</x-ui.button>
+                        </div>
+                    </div>
+                </x-ui.card>
+            @endcan
+
+            @can('resubmitForReview', $ticket)
+                <x-ui.card>
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-slate-900">Clarification Requested</h3>
+                        <p class="text-xs text-slate-500">Update the ticket or add clarification notes, then resubmit for QA Manager review.</p>
+                    </x-slot:header>
+                    <div class="space-y-3">
+                        <x-ui.textarea label="Clarification note" wire:model="reviewComment" rows="2" placeholder="Summarize what you clarified..." />
+                        <x-ui.button size="sm" wire:click="resubmitForReview">Resubmit for review</x-ui.button>
+                    </div>
+                </x-ui.card>
+            @endcan
 
             {{-- Authorized workflow actions --}}
             @php
@@ -221,6 +252,36 @@
                     @endcan
                 </div>
             </x-ui.card>
+
+            @if ($ticket->approvals->isNotEmpty())
+                <x-ui.card :padded="false">
+                    <x-slot:header>
+                        <h3 class="text-sm font-semibold text-slate-900">Approval History</h3>
+                        <p class="text-xs text-slate-500">Append-only ticket review and final completion decisions.</p>
+                    </x-slot:header>
+                    <div class="divide-y divide-line text-xs">
+                        @foreach ($ticket->approvals as $approval)
+                            <div class="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div class="space-y-0.5">
+                                    <div class="flex items-center gap-2 font-medium text-slate-900">
+                                        <span>{{ $approval->decision_type === \App\Models\TicketApproval::TYPE_FINAL_COMPLETION ? 'Final Completion' : 'Ticket Review' }}</span>
+                                        <x-ui.badge :variant="$approval->decision === 'approved' ? 'success' : ($approval->decision === 'rejected' ? 'danger' : 'info')">
+                                            {{ ucwords(str_replace('_', ' ', $approval->decision)) }}
+                                        </x-ui.badge>
+                                    </div>
+                                    @if ($approval->comment)
+                                        <div class="text-slate-600">{{ $approval->comment }}</div>
+                                    @endif
+                                    <div class="text-slate-400">by {{ $approval->actor?->name ?? 'User' }}</div>
+                                </div>
+                                <span class="whitespace-nowrap tabular-nums text-slate-500">
+                                    {{ $approval->decided_at?->setTimezone($project->timezone)->format('d M Y, H:i') }}
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                </x-ui.card>
+            @endif
 
             {{-- Immutable Status History --}}
             <x-ui.card :padded="false">

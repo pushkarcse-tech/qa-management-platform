@@ -4,8 +4,10 @@ namespace App\Actions\Tickets;
 
 use App\Enums\PermissionKey;
 use App\Enums\TestCaseStatus;
+use App\Enums\TicketReviewStatus;
 use App\Enums\TicketStatus;
 use App\Models\Ticket;
+use App\Models\TicketApproval;
 use App\Models\User;
 use App\Services\Authorization\PermissionScopeService;
 use App\Services\Tickets\TicketStateMachine;
@@ -45,6 +47,12 @@ final class CompleteTicketTesting
                 ]);
             }
 
+            if ($locked->review_status !== TicketReviewStatus::APPROVED) {
+                throw ValidationException::withMessages([
+                    'review_status' => __('This ticket must be approved during ticket review before final completion.'),
+                ]);
+            }
+
             $cases = $locked->testCases()->lockForUpdate()->get();
 
             if ($cases->isEmpty()) {
@@ -63,14 +71,29 @@ final class CompleteTicketTesting
                 ]);
             }
 
-            return $this->stateMachine->transition(
+            $cleanComment = ($comment !== null && trim($comment) !== '') ? trim($comment) : 'All test cases accepted; ticket closed by QA Manager';
+
+            $closed = $this->stateMachine->transition(
                 ticket: $locked,
                 target: TicketStatus::CLOSED,
                 actor: $actor,
-                comment: ($comment !== null && trim($comment) !== '') ? trim($comment) : 'All test cases accepted; ticket closed by QA Manager',
+                comment: $cleanComment,
                 attributes: ['closed_at' => now()],
                 metadata: ['accepted_test_cases' => $cases->count()],
             );
+
+            TicketApproval::query()->create([
+                'project_id' => $closed->project_id,
+                'ticket_id' => $closed->getKey(),
+                'decision_type' => TicketApproval::TYPE_FINAL_COMPLETION,
+                'decision' => TicketApproval::DECISION_APPROVED,
+                'actor_id' => $actor->getKey(),
+                'comment' => $cleanComment,
+                'decided_at' => now(),
+                'created_at' => now(),
+            ]);
+
+            return $closed;
         });
     }
 }

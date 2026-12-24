@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\PermissionKey;
+use App\Enums\TicketReviewStatus;
 use App\Enums\TicketStatus;
 use App\Models\Project;
 use App\Models\Ticket;
@@ -139,9 +140,29 @@ class TicketPolicy
             && $this->scopeService->hasActiveProjectPermission($user, $ticket->project, PermissionKey::TICKET_COMMENT);
     }
 
+    public function reviewTicket(User $user, Ticket $ticket): bool
+    {
+        return ! $ticket->project->isArchived()
+            && $ticket->review_status === TicketReviewStatus::PENDING_REVIEW
+            && (int) $ticket->raised_by !== (int) $user->getKey()
+            && $this->scopeService->hasActiveProjectPermission($user, $ticket->project, PermissionKey::TICKET_APPROVE);
+    }
+
+    public function resubmitForReview(User $user, Ticket $ticket): bool
+    {
+        if ($ticket->project->isArchived() || $ticket->review_status !== TicketReviewStatus::NEEDS_CLARIFICATION) {
+            return false;
+        }
+
+        return $ticket->project->hasActiveMember($user)
+            && ((int) $ticket->raised_by === (int) $user->getKey()
+                || $this->scopeService->hasActiveProjectPermission($user, $ticket->project, PermissionKey::TICKET_UPDATE));
+    }
+
     public function closeCompleted(User $user, Ticket $ticket): bool
     {
         return ! $ticket->project->isArchived()
+            && $ticket->review_status === TicketReviewStatus::APPROVED
             && ! $ticket->status->isTerminal()
             && in_array($ticket->status, [TicketStatus::OPEN, TicketStatus::REOPENED, TicketStatus::REVERIFICATION], true)
             && $this->scopeService->hasActiveProjectPermission($user, $ticket->project, PermissionKey::TICKET_CLOSE);

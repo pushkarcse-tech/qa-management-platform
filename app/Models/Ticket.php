@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\TicketReviewStatus;
 use App\Enums\TicketStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,6 +23,7 @@ class Ticket extends Model
     {
         return [
             'status' => TicketStatus::class,
+            'review_status' => TicketReviewStatus::class,
             'ticket_no' => 'integer',
             'reopen_count' => 'integer',
             'raised_at' => 'datetime',
@@ -99,5 +101,10 @@ class Ticket extends Model
     public function testCases(): HasMany
     {
         return $this->hasMany(TestCase::class)->orderBy('case_no');
+    }
+
+    public function approvals(): HasMany
+    {
+        return $this->hasMany(TicketApproval::class)->orderByDesc('decided_at')->orderByDesc('id');
     }
 }

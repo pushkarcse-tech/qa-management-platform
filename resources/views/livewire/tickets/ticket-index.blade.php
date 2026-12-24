@@ -63,7 +63,12 @@
                                 </a>
                             </td>
                             <td class="whitespace-nowrap px-5 py-3">
-                                <x-ui.badge :variant="$item->status->badgeVariant()" dot>{{ $item->status->label() }}</x-ui.badge>
+                                <div class="flex flex-col items-start gap-1">
+                                    <x-ui.badge :variant="$item->status->badgeVariant()" dot>{{ $item->status->label() }}</x-ui.badge>
+                                    @if ($item->review_status)
+                                        <x-ui.badge :variant="$item->review_status->badgeVariant()">{{ $item->review_status->label() }}</x-ui.badge>
+                                    @endif
+                                </div>
                             </td>
                             <td class="whitespace-nowrap px-5 py-3 text-xs text-slate-700">
                                 <div>{{ $item->severity?->name ?? '—' }}</div>

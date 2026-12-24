@@ -6,6 +6,8 @@ use App\Actions\Tickets\AddTicketComment;
 use App\Actions\Tickets\CompleteTicketTesting;
 use App\Actions\Tickets\PickTicket;
 use App\Actions\Tickets\ReassignTicket;
+use App\Actions\Tickets\ReviewTicket;
+use App\Actions\Tickets\SubmitTicketForReview;
 use App\Actions\Tickets\TicketWorkflowActions;
 use App\Enums\PermissionKey;
 use App\Enums\TestCaseStatus;
@@ -27,6 +29,8 @@ class TicketDetail extends Component
 
     // Action inputs
     public string $actionComment = '';
+
+    public string $reviewComment = '';
 
     public string $resolutionNote = '';
 
@@ -130,6 +134,28 @@ class TicketDetail extends Component
         $this->actionComment = '';
     }
 
+    public function reviewTicketDecision(string $decision, ReviewTicket $action): void
+    {
+        $this->resetMessages();
+        $this->authorize('reviewTicket', $this->ticket);
+        $this->runAction(
+            fn (User $actor) => $action->handle($actor, $this->ticket, $decision, $this->reviewComment),
+            'Ticket review decision recorded.',
+        );
+        $this->reviewComment = '';
+    }
+
+    public function resubmitForReview(SubmitTicketForReview $action): void
+    {
+        $this->resetMessages();
+        $this->authorize('resubmitForReview', $this->ticket);
+        $this->runAction(
+            fn (User $actor) => $action->handle($actor, $this->ticket, $this->reviewComment),
+            'Ticket resubmitted for QA Manager review.',
+        );
+        $this->reviewComment = '';
+    }
+
     public function reopenClosed(TicketWorkflowActions $action): void
     {
         $this->resetMessages();
@@ -226,6 +252,7 @@ class TicketDetail extends Component
                 'reverifications.reassignedBy',
                 'reverifications.decidedBy',
                 'comments.author',
+                'approvals.actor',
                 'testCases.priority',
                 'testCases.assignedTester',
                 'testCases.latestExecution',

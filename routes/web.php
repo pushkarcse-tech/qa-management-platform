@@ -135,6 +135,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     Route::view('/tickets', 'tickets.all')->name('tickets.index');
     Route::view('/my-test-cases', 'test-cases.mine')->name('test-cases.mine');
+    Route::view('/approvals', 'approvals.index')->name('approvals.index');
 
     Route::view('/account/profile', 'account.profile')->name('account.profile');
 

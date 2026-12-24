@@ -3,6 +3,7 @@
 namespace App\Actions\Tickets;
 
 use App\Enums\PermissionKey;
+use App\Enums\TicketReviewStatus;
 use App\Enums\TicketStatus;
 use App\Models\Project;
 use App\Models\Ticket;
@@ -107,6 +108,7 @@ final class CreateTicket
                 'environment_id' => $validated['environment_id'],
                 'build_version' => ($validated['build_version'] ?? '') !== '' ? $validated['build_version'] : null,
                 'status' => TicketStatus::OPEN,
+                'review_status' => TicketReviewStatus::PENDING_REVIEW,
                 'raised_by' => $actor->getKey(),
                 'current_assignee_id' => $assignee?->getKey(),
                 'current_reverifier_id' => $assignee?->getKey() ?? $actor->getKey(),

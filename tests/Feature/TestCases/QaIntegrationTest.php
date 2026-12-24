@@ -9,6 +9,7 @@ use App\Actions\TestCases\ReviewTestExecution;
 use App\Actions\TestCases\SubmitTestExecution;
 use App\Actions\Tickets\CompleteTicketTesting;
 use App\Actions\Tickets\CreateTicket;
+use App\Actions\Tickets\ReviewTicket;
 use App\Enums\DefaultRole;
 use App\Enums\TicketStatus;
 use App\Models\Project;
@@ -59,6 +60,8 @@ class QaIntegrationTest extends TestCase
             'severity_id' => $this->project->severities()->first()->id,
             'priority_id' => $this->project->priorities()->first()->id,
         ]);
+
+        $this->ticket = app(ReviewTicket::class)->handle($this->manager, $this->ticket, 'approved', 'Approved for testing');
     }
 
     public function test_ticket_cannot_close_until_at_least_one_test_case_is_accepted(): void
